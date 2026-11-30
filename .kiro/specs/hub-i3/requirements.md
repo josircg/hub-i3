@@ -92,7 +92,7 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 3. ENQUANTO um recurso não estiver aprovado ou estiver `hidden` O SISTEMA DEVE ocultá-lo das listagens públicas (a home usa `approved_resources()` e `approved_training_resources()`).
 4. QUANDO um usuário autenticado marca um recurso como favorito (`bookmarkResource`) O SISTEMA DEVE criar/remover `BookmarkedResources` para aquele usuário.
 5. QUANDO um usuário `is_staff` aprova (`approve_resource`), destaca (`setFeaturedResource`), oculta (`setHiddenResource`) ou define como treinamento (`setTrainingResource`) O SISTEMA DEVE atualizar os campos correspondentes.
-6. O SISTEMA DEVE permitir agrupar recursos em grupos curados (`ResourceGroup`/`ResourcesGrouped`), exibidos na página "curated", e exportar recursos (`downloadResources`).
+6. O SISTEMA DEVE permitir agrupar recursos em grupos curados (`ResourceGroup`/`ResourcesGrouped`), mantidos no admin e no formulário do recurso (a página pública "curated" foi removida), e exportar recursos (`downloadResources`).
 7. O recurso DEVE poder referenciar autores (`authors.Author`), organizações e projetos associados.
 
 ### Requisito 8 — Blog / Notícias
