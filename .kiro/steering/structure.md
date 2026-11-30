@@ -140,7 +140,7 @@ Além desses, há o módulo **`formats`**.
   contact, accounts, organisations, projects, resources, blog, events, digest,
   platforms, **dossiers** e **pages por último** (catch-all por slug).
 - Exceção: **profiles** sob `users/`.
-- Views raiz: `home` (`/`), `all/`, `curated/`, `country_list/`, `imprint/`,
+- Views raiz: `home` (`/`), `all/`, `country_list/`, `imprint/`,
   `terms/`, `privacy/`, `guide/`, `moderation/`, `criteria/`,
   `moderation_quality_criteria`, `translations/`, `development/`, `about/`,
   `setlanguage/`, `home_autocomplete/`.
