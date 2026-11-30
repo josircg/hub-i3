@@ -55,8 +55,7 @@ class TrainingResourceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Resource
         fields = ['id', 'name', 'url', 'abstract', 'image1', 'image2', 'authors', 'dateUploaded', 'keywords',
-                  'category', 'license', 'publisher', 'datePublished', 'theme', 'inLanguage', 'resourceDOI', 'featured',
-                  'own']
+                  'category', 'license', 'publisher', 'datePublished', 'theme', 'inLanguage', 'resourceDOI', 'featured']
 
 
 class ResourceSerializerCreateUpdate(serializers.ModelSerializer):
@@ -185,8 +184,7 @@ class TrainingResourceSerializerCreateUpdate(serializers.ModelSerializer):
     class Meta:
         model = Resource
         fields = ['id', 'name', 'url', 'abstract', 'image1', 'image2', 'authors', 'keywords',
-                  'category', 'license', 'publisher', 'datePublished', 'theme', 'inLanguage', 'resourceDOI', 'featured',
-                  'own']
+                  'category', 'license', 'publisher', 'datePublished', 'theme', 'inLanguage', 'resourceDOI', 'featured']
 
     def validate(self, data):
         if not self.partial:

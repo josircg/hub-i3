@@ -48,7 +48,8 @@ def add_search_index(sender, instance, created, **kwargs):
         for keyword in instance.keywords.values_list('keyword', flat=True):
             text += f' {keyword}'
 
-        add_searchindex_text(index_type_value, instance.pk, instance.name, text)
+        # Hidden resources stay searchable by staff only (SearchIndex.is_public)
+        add_searchindex_text(index_type_value, instance.pk, instance.name, text, is_public=not instance.hidden)
     else:
         delete_search_index(None, instance)
 
