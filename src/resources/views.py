@@ -146,9 +146,7 @@ def resource(request, pk):
 
     users = getOtherUsers(resource_obj.creator)
     cooperators = getCooperatorsEmail(pk)
-    if (not resource_obj.approved or resource_obj.hidden) and \
-            (user.is_anonymous or
-             (user != resource_obj.creator and not user.is_staff and user.id not in getCooperators(pk))):
+    if not can_view_resource(resource_obj, user):
         return redirect('../resources', {})
     permissionForm = ResourcePermissionForm(initial={
         'usersCollection': users,
@@ -354,6 +352,19 @@ def getOtherUsers(creator):
 def getCooperators(resourceID):
     users = list(ResourcePermission.objects.all().filter(resource_id=resourceID).values_list('user', flat=True))
     return users
+
+
+def can_view_resource(resource_obj, user):
+    """
+    Approved and not hidden resources are public. Any other resource can only be seen by its creator, by staff
+    and by its cooperators. Shared by the detail page and by the API detail endpoints.
+    """
+    if resource_obj.approved and not resource_obj.hidden:
+        return True
+
+    return user.is_authenticated and (
+        user == resource_obj.creator or user.is_staff or user.id in getCooperators(resource_obj.pk)
+    )
 
 
 def getCooperatorsEmail(resourceID):
@@ -581,17 +592,6 @@ def setTraining(request):
     return JsonResponse(response, safe=False)
 
 
-@staff_member_required()
-def setOwnTraining(request):
-    response = {}
-    id = request.POST.get("resource_id")
-    status = request.POST.get("status")
-    resource = get_object_or_404(Resource, id=id)
-    resource.own = status
-    resource.save()
-    return JsonResponse(response, safe=False)
-
-
 def allowUserResource(request):
     response = {}
     resourceId = request.POST.get("resource_id")
@@ -621,6 +621,9 @@ def allowUserResource(request):
 # Download all resources in a CSV file
 def downloadResources(request):
     resources = Resource.objects.get_queryset()
+    # Only staff may export resources that are not approved or are hidden
+    if not request.user.is_staff:
+        resources = resources.approved()
 
     response = StreamingHttpResponse(
         streaming_content=(iter_items(resources, Buffer())),

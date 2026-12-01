@@ -19,7 +19,7 @@ from platforms.models import Platform
 from profiles.models import Profile
 from projects.models import FollowedProjects, Likes, Project
 from projects.models import Topic as PTopic
-from resources.models import BookmarkedResources, Resource, ResourceGroup, ResourcesGrouped
+from resources.models import BookmarkedResources, Resource
 from utilities.models import SearchIndex
 
 from . import set_language_preference
@@ -157,15 +157,6 @@ def terms(request):
 
 def privacy(request):
     return render(request, 'pages/%s/privacy.html' % get_language())
-
-
-def curated(request):
-    groups = ResourceGroup.objects.get_queryset().order_by('id')
-    resourcesgrouped = ResourcesGrouped.objects.get_queryset().order_by('group')
-    return render(request, 'curated.html', {
-        'groups': groups,
-        'resourcesgrouped': resourcesgrouped,
-        'isSearchPage': False})
 
 
 def imprint(request):

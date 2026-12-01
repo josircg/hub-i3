@@ -18,7 +18,8 @@ class ResourceQuerySet(QuerySet):
         return self.training_resources().approved()
 
     def approved(self):
-        return self.filter(approved=True)
+        """Resources visible to the public: approved and not hidden (hidden can be null)."""
+        return self.filter(approved=True).exclude(hidden=True)
 
 
 class ThemeQuerySet(TranslationBaseQuerySet):

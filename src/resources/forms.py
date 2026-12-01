@@ -293,13 +293,6 @@ class TrainingResourceForm(ResourceForm):
         self.fields['name'].label = _('Training Resource name')
         self.fields['name'].help_text = _('Please write the title or name of the training resource.')
         self.fields['abstract'].help_text = _('Please briefly describe the training resource (max 3000 characters).')
-        self.fields['description_citizen_science_aspects'].help_text = _(
-            "Please describe the citizen science aspect(s) of the training resource that "
-            "warrant your registration in Cívis. This information will not be "
-            "visible on the platform, and serves simply as reference when undergoing "
-            "moderation. You can see our explanation on what <a href=\"https://civis.ibict.br/"
-            "about/\">citizen science</a> is (max 2000 characters)."
-        )
         self.fields['authors'].help_text = _(
             "Please name the author(s) of the training resource. Enter <i>First Initial Last Name</"
             "i> and close with a comma or press enter to add an author or multiple "

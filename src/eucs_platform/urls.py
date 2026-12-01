@@ -34,7 +34,6 @@ urlpatterns += [
     path('setlanguage/', views.set_language, name='set_default_language'),
     path("country_list/", views.country_list, name="country_list"),
     path("all/", views.all, name="all"),
-    path("curated/", views.curated, name="curated"),
     path("imprint/", views.imprint, name="imprint"),
     path("terms/", views.terms, name="terms"),
     path("privacy/", views.privacy, name="privacy"),

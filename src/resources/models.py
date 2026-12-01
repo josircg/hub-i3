@@ -116,7 +116,6 @@ class Resource(models.Model):
     # Other
     hidden = models.BooleanField(null=True, blank=True)
     featured = models.BooleanField(default=False)
-    own = models.BooleanField(null=True, blank=True)
 
     # Statistics
     totalFollowers = models.IntegerField(default=0)

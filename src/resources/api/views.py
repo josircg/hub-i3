@@ -3,7 +3,7 @@ from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.response import Response
 from rest_framework.status import HTTP_201_CREATED, HTTP_204_NO_CONTENT, HTTP_400_BAD_REQUEST
 from rest_framework.views import APIView
@@ -18,15 +18,16 @@ from resources.api.serializers import (
     TrainingResourceSerializerCreateUpdate,
 )
 from resources.models import Audience, Category, Resource, Theme
-from resources.views import getCooperators, setResourceHidden
+from resources.views import can_view_resource, getCooperators, setResourceHidden
 
 
 class AdminPermissionsClass(BasePermission):
+    """Read access for everyone; any method that changes data (including PATCH) requires a staff user."""
+
     def has_permission(self, request, view):
-        METHODS_WITH_PERMISSION = ["DELETE", "PUT", "POST"]
-        if request.method in METHODS_WITH_PERMISSION:
-            return request.user.is_staff
-        return True
+        if request.method in SAFE_METHODS:
+            return True
+        return bool(request.user and request.user.is_staff)
 
 
 class AudienceViewSet(viewsets.ModelViewSet):
@@ -73,11 +74,12 @@ class ResourceList(APIView):
         if category is not None:
             resources = resources.filter(category=category)
 
-        if request.GET.get('approvedCheck'):
-            if request.GET['approvedCheck'] == 'On':
-                resources = resources.filter(id__in=approvedResources)
-            if request.GET['approvedCheck'] == 'Off':
-                resources = resources.exclude(id__in=approvedResources)
+        # Only staff may list resources that are not approved; any other value (or user) lists only approved ones
+        approved_check = request.GET.get('approvedCheck') if request.user.is_staff else None
+        if approved_check == 'On':
+            resources = resources.filter(id__in=approvedResources)
+        elif approved_check == 'Off':
+            resources = resources.exclude(id__in=approvedResources)
         else:
             resources = resources.filter(id__in=approvedResources)
 
@@ -121,6 +123,8 @@ class ResourceDetail(APIView):
     @extend_schema(operation_id='api_resources_detail')
     def get(self, request, pk, format=None):
         resource = self.get_object(pk)
+        if not can_view_resource(resource, request.user):
+            raise Http404
         serializer = ResourceSerializer(resource, context={'request': request})
         return Response(serializer.data)
 
@@ -186,11 +190,12 @@ class TrainingResourceList(APIView):
         if category is not None:
             resources = resources.filter(category=category)
 
-        if request.GET.get('approvedCheck'):
-            if request.GET['approvedCheck'] == 'On':
-                resources = resources.filter(id__in=approvedResources)
-            if request.GET['approvedCheck'] == 'Off':
-                resources = resources.exclude(id__in=approvedResources)
+        # Only staff may list resources that are not approved; any other value (or user) lists only approved ones
+        approved_check = request.GET.get('approvedCheck') if request.user.is_staff else None
+        if approved_check == 'On':
+            resources = resources.filter(id__in=approvedResources)
+        elif approved_check == 'Off':
+            resources = resources.exclude(id__in=approvedResources)
         else:
             resources = resources.filter(id__in=approvedResources)
 
@@ -226,6 +231,8 @@ class TrainingResourceDetail(APIView):
     @extend_schema(operation_id='api_training_resources_detail')
     def get(self, request, pk, format=None):
         resource = self.get_object(pk)
+        if not can_view_resource(resource, request.user):
+            raise Http404
         serializer = TrainingResourceSerializer(resource, context={'request': request})
         return Response(serializer.data)
 
