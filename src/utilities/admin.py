@@ -1,8 +1,11 @@
+import json
+
 from django import forms
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.views.main import ChangeList
+from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.contenttypes.admin import GenericTabularInline
 from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
 from django.template.response import TemplateResponse
@@ -94,10 +97,18 @@ class IndexTypeAdmin(admin.ModelAdmin):
 @admin.register(Schema)
 class SchemaAdmin(admin.ModelAdmin):
     """Schema admin with its Concepts listed on the change form (master-detail, detail edited in a modal)."""
-    list_display = ('description', 'external_code', 'active')
+    list_display = ('description', 'external_code', 'active', 'parent_schema')
     list_filter = ('active',)
     search_fields = ('description', 'external_code')
     inlines = (TranslationInline,)
+    autocomplete_fields = ('parent_schema',)
+    list_select_related = ('parent_schema',)
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        """Use the URLField admin widget for the url, which is a TextField in the model."""
+        if db_field.name == 'url':
+            kwargs['widget'] = AdminURLFieldWidget
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         """Add the Concept rows and the user permissions on Concept to the template context."""
@@ -118,12 +129,18 @@ class ConceptAdmin(admin.ModelAdmin):
     """Concept admin. Also served inside the Schema change form modal (``?_popup=1&schema=<pk>``)."""
     list_display = ('concept', 'schema', 'parent_concept', 'active')
     list_filter = ('schema', 'active')
+    list_select_related = ('schema', 'parent_concept')
     search_fields = ('concept', 'description')
     inlines = (TranslationInline,)
+    autocomplete_fields = ('schema', 'parent_concept')
+    # Lookups the parent concept autocomplete accepts in the query string (never apply other keys).
+    autocomplete_lookups = ('schema__schema',)
     master_response_template = 'admin/utilities/concept/master_response.html'
 
     class Media:
         css = {'all': ('site/admin/master-detail/css/master_detail_popup.css',)}
+        # autocomplete.js first, so the script below runs after the Django select2 initialization.
+        js = ('admin/js/autocomplete.js', 'site/admin/js/autocomplete_params.js')
 
     @staticmethod
     def get_master_schema_id(request):
@@ -147,9 +164,25 @@ class ConceptAdmin(admin.ModelAdmin):
         """Allow the delete confirmation to be framed by the same origin (the Schema modal)."""
         return super().delete_view(request, object_id, extra_context)
 
+    def get_search_results(self, request, queryset, search_term):
+        """Limit the parent concept autocomplete to the concepts of the parent schema of the chosen schema."""
+        queryset, use_distinct = super().get_search_results(request, queryset, search_term)
+        opts = Concept._meta
+        source = (request.GET.get('app_label'), request.GET.get('model_name'), request.GET.get('field_name'))
+        if source != (opts.app_label, opts.model_name, 'parent_concept'):
+            return queryset, use_distinct
+        for lookup in self.autocomplete_lookups:
+            value = request.GET.get(lookup, '')
+            queryset = queryset.filter(**{lookup: int(value)}) if value.isdigit() else queryset.none()
+        return queryset, use_distinct
+
     def get_form(self, request, obj=None, change=False, **kwargs):
-        """Lock the schema when served in the Schema modal."""
+        """Make the parent concept depend on the schema and lock the schema when served in the Schema modal."""
         form = super().get_form(request, obj, change=change, **kwargs)
+        parent_field = form.base_fields['parent_concept']
+        # The widget is wrapped by RelatedFieldWidgetWrapper; the query parameter is read from the schema select.
+        parent_widget = getattr(parent_field.widget, 'widget', parent_field.widget)
+        parent_widget.attrs['data-autocomplete-depends'] = json.dumps({'schema__schema': '#id_schema'})
         schema_id = self.get_master_schema_id(request)
         if schema_id is None:
             return form

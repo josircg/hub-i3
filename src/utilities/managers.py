@@ -152,3 +152,10 @@ class SchemaQuerySet(TranslationBaseQuerySet):
 class ConceptQuerySet(TranslationBaseQuerySet):
     """Queryset of concepts, translated by concept text."""
     default_field = 'concept'
+
+    def of_parent_schema_of(self, schema_id):
+        """Return the concepts of the parent schema of a schema (none if it has no parent schema).
+
+        :param schema_id: id of the child schema
+        """
+        return self.filter(schema__schema=schema_id)

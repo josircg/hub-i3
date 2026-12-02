@@ -1,3 +1,4 @@
+from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -16,10 +17,13 @@ class MasterDetailTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = User.objects.create_superuser(email='admin@example.com', password='pw')
-        cls.schema = Schema.objects.create(description='Schema A', reference='ref')
+        cls.parent_schema = Schema.objects.create(description='Parent schema', reference='ref')
+        cls.parent_root = Concept.objects.create(schema=cls.parent_schema, concept='Parent Root', description='d')
+        cls.schema = Schema.objects.create(description='Schema A', reference='ref', parent_schema=cls.parent_schema)
         cls.other_schema = Schema.objects.create(description='Schema B', reference='ref')
         cls.root = Concept.objects.create(schema=cls.schema, concept='Root', description='d')
-        cls.child = Concept.objects.create(schema=cls.schema, concept='Child', description='d', parent_concept=cls.root)
+        cls.child = Concept.objects.create(
+            schema=cls.schema, concept='Child', description='d', parent_concept=cls.parent_root)
         cls.foreign = Concept.objects.create(schema=cls.other_schema, concept='Foreign', description='d')
 
     def setUp(self):
@@ -87,11 +91,11 @@ class MasterDetailTestCase(TestCase):
     def test_modal_change_returns_row_data(self):
         response = self.client.post(self.popup_url('change', self.child.pk), {
             'schema': self.schema.pk, 'concept': 'Child 2', 'description': 'd',
-            'parent_concept': self.root.pk, 'translations-TOTAL_FORMS': 0, 'translations-INITIAL_FORMS': 0,
+            'parent_concept': self.parent_root.pk, 'translations-TOTAL_FORMS': 0, 'translations-INITIAL_FORMS': 0,
         })
         data = response.context['popup_data']
         self.assertEqual(data, {'action': 'change', 'pk': self.child.pk, 'concept': 'Child 2',
-                                'parent_concept': 'Root', 'active': False})
+                                'parent_concept': 'Parent Root', 'active': False})
 
     def test_modal_delete_returns_pk(self):
         response = self.client.post(self.popup_url('delete', self.child.pk), {'post': 'yes'})
@@ -99,7 +103,7 @@ class MasterDetailTestCase(TestCase):
         self.assertFalse(Concept.objects.filter(pk=self.child.pk).exists())
 
     def test_modal_delete_is_blocked_by_protected_children(self):
-        response = self.client.get(self.popup_url('delete', self.root.pk))
+        response = self.client.get(self.popup_url('delete', self.parent_root.pk))
         self.assertContains(response, 'would require deleting the following protected related objects')
 
     def test_regular_page_keeps_schema_editable(self):
@@ -115,3 +119,51 @@ class MasterDetailTestCase(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Concept.objects.get(concept='Regular').schema, self.other_schema)
+
+    def autocomplete(self, **params):
+        response = self.client.get(reverse('admin:autocomplete'), {
+            'app_label': 'utilities', 'model_name': 'concept', 'field_name': 'parent_concept', **params})
+        return {int(result['id']) for result in response.json()['results']}
+
+    def test_schema_url_uses_the_url_field_widget(self):
+        form = self.client.get(reverse('admin:utilities_schema_add')).context['adminform'].form
+        self.assertIsInstance(form.fields['url'].widget, AdminURLFieldWidget)
+
+    def test_parent_concept_autocomplete_lists_concepts_of_the_parent_schema(self):
+        self.assertEqual(self.autocomplete(schema__schema=self.schema.pk), {self.parent_root.pk})
+
+    def test_parent_concept_autocomplete_is_empty_without_parent_schema_or_schema(self):
+        self.assertEqual(self.autocomplete(schema__schema=self.other_schema.pk), set())
+        self.assertEqual(self.autocomplete(), set())
+        self.assertEqual(self.autocomplete(schema__schema='x'), set())
+
+    def test_parent_concept_autocomplete_ignores_other_lookups(self):
+        ids = self.autocomplete(schema__schema=self.schema.pk, schema=self.other_schema.pk)
+        self.assertEqual(ids, {self.parent_root.pk})
+
+    def test_other_autocompletes_are_not_filtered(self):
+        response = self.client.get(reverse('admin:autocomplete'), {
+            'app_label': 'utilities', 'model_name': 'concept', 'field_name': 'schema'})
+        self.assertEqual(len(response.json()['results']), Schema.objects.count())
+
+    def test_parent_concept_widget_depends_on_the_schema(self):
+        for url in (reverse('admin:utilities_concept_add'), self.popup_url('add')):
+            form = self.client.get(url).context['adminform'].form
+            widget = form.fields['parent_concept'].widget.widget
+            self.assertEqual(widget.attrs['data-autocomplete-depends'], '{"schema__schema": "#id_schema"}')
+
+    def test_modal_rejects_parent_concept_outside_the_parent_schema(self):
+        response = self.client.post(self.popup_url('add'), {
+            'schema': self.schema.pk, 'concept': 'New', 'description': 'd', 'parent_concept': self.root.pk,
+            'translations-TOTAL_FORMS': 0, 'translations-INITIAL_FORMS': 0,
+        })
+        self.assertContains(response, 'errornote')
+        self.assertFalse(Concept.objects.filter(concept='New').exists())
+
+    def test_modal_accepts_parent_concept_of_the_parent_schema(self):
+        response = self.client.post(self.popup_url('add'), {
+            'schema': self.schema.pk, 'concept': 'New', 'description': 'd', 'parent_concept': self.parent_root.pk,
+            'translations-TOTAL_FORMS': 0, 'translations-INITIAL_FORMS': 0,
+        })
+        self.assertEqual(response.context['popup_data']['parent_concept'], 'Parent Root')
+        self.assertEqual(Concept.objects.get(concept='New').parent_concept, self.parent_root)
