@@ -2,6 +2,7 @@ from html import unescape
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
 from django.utils.html import strip_tags
@@ -175,3 +176,19 @@ class Concept(AbstractTranslatedModel):
         verbose_name = _('Concept')
         verbose_name_plural = _('Concepts')
         ordering = ('concept', )
+
+    def clean(self):
+        """Validate that the parent concept belongs to the parent schema of the concept schema.
+
+        :raises ValidationError: if the parent concept is not a concept of the parent schema
+        """
+        super().clean()
+        if not (self.schema_id and self.parent_concept_id):
+            return
+
+        allowed = Concept.objects.of_parent_schema_of(self.schema_id).filter(pk=self.parent_concept_id)
+        if not allowed.exists():
+            raise ValidationError(
+                {'parent_concept': _('The parent concept must belong to the parent schema of the concept schema.')}
+            )
+

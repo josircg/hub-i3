@@ -3439,6 +3439,9 @@ msgstr "Para cadastrar %(name_plural)s, salve antes o registro de %(name)s."
 msgid "No %(name_plural)s registered."
 msgstr "Nenhum registro de %(name_plural)s."
 
+msgid "The parent concept must belong to the parent schema of the concept schema."
+msgstr "O conceito pai deve pertencer ao schema pai do schema do conceito."
+
 #~ msgid ""
 #~ "Please describe the citizen science aspect(s) of the project that warrant "
 #~ "your registration in Cívis. This information will not be visible on the "
