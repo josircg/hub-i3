@@ -1,6 +1,7 @@
 from django.test import TestCase
+from model_bakery import baker
 
-from utilities.models import Concept, Schema
+from utilities.models import Concept
 
 
 class ConceptQuerySetTests(TestCase):
@@ -8,10 +9,10 @@ class ConceptQuerySetTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.parent_schema = Schema.objects.create(description='Parent', reference='ref')
-        cls.schema = Schema.objects.create(description='Child', reference='ref', parent_schema=cls.parent_schema)
-        cls.parent_concept = Concept.objects.create(schema=cls.parent_schema, concept='P', description='d')
-        cls.concept = Concept.objects.create(schema=cls.schema, concept='C', description='d')
+        cls.parent_schema = baker.make('utilities.Schema')
+        cls.schema = baker.make('utilities.Schema', parent_schema=cls.parent_schema)
+        cls.parent_concept = baker.make('utilities.Concept', schema=cls.parent_schema)
+        cls.concept = baker.make('utilities.Concept', schema=cls.schema)
 
     def test_of_parent_schema_of_returns_concepts_of_the_parent_schema(self):
         self.assertEqual(list(Concept.objects.of_parent_schema_of(self.schema.pk)), [self.parent_concept])
