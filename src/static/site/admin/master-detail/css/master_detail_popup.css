@@ -1,0 +1,4 @@
+/* Popup framed by the master-detail modal: the admin responsive layout sizes fields with 100vw, which overflows the iframe. */
+body.popup .aligned .form-row > div {width:auto;max-width:100%;}
+body.popup .related-widget-wrapper {flex-wrap:nowrap;max-width:100%;}
+body.popup .related-widget-wrapper > select {flex:1 1 0;min-width:0;width:auto;}
