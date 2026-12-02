@@ -1,0 +1,83 @@
+{% extends 'admin/change_form.html' %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'site/admin/master-detail/css/master_detail.css' %}?v=1">
+{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+{% if not add %}<script defer src="{% static 'site/admin/master-detail/js/master_detail.js' %}?v=1"></script>{% endif %}
+{% endblock %}
+
+{% block after_field_sets %}
+<div class="module" id="master-detail"
+     {% if not add %}
+     data-url-add="{% url 'admin:utilities_concept_add' %}{{ concept_popup_query }}"
+     data-title-add="{% blocktranslate with name=detail_opts.verbose_name %}Add {{ name }}{% endblocktranslate %}"
+     data-title-change="{% blocktranslate with name=detail_opts.verbose_name %}Change {{ name }}{% endblocktranslate %}"
+     data-title-delete="{% blocktranslate with name=detail_opts.verbose_name %}Delete {{ name }}{% endblocktranslate %}"
+     {% endif %}>
+  <div class="md-header">
+    <h2>{{ detail_opts.verbose_name_plural }}</h2>
+    {% if not add and can_add_concept %}
+      <button type="button" class="md-btn" data-md-action="add">+ {% blocktranslate with name=detail_opts.verbose_name %}Add {{ name }}{% endblocktranslate %}</button>
+    {% endif %}
+  </div>
+
+  {% if add %}
+    <p class="md-locked">{% blocktranslate with name=opts.verbose_name name_plural=detail_opts.verbose_name_plural %}Save the {{ name }} to register its {{ name_plural }}.{% endblocktranslate %}</p>
+  {% else %}
+    <p class="md-empty" hidden>{% blocktranslate with name_plural=detail_opts.verbose_name_plural %}No {{ name_plural }} registered.{% endblocktranslate %}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>{{ detail_opts.verbose_name }}</th>
+          <th>{% translate 'Parent Concept' %}</th>
+          <th>{% translate 'Active' %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for concept in concepts %}
+          <tr data-pk="{{ concept.pk }}"
+              data-url-change="{% url 'admin:utilities_concept_change' concept.pk %}{{ concept_popup_query }}"
+              data-url-delete="{% url 'admin:utilities_concept_delete' concept.pk %}{{ concept_popup_query }}">
+            <td class="md-concept">{{ concept.concept }}</td>
+            <td class="md-parent">{{ concept.parent_concept|default_if_none:'' }}</td>
+            <td>
+              <span class="md-tag{% if not concept.active %} md-tag--off{% endif %}"
+                    data-yes="{% translate 'Yes' %}" data-no="{% translate 'No' %}">{% if concept.active %}{% translate 'Yes' %}{% else %}{% translate 'No' %}{% endif %}</span>
+            </td>
+            <td class="md-actions">
+              {% if can_change_concept %}<button type="button" class="md-btn md-btn--ghost" data-md-action="change">{% translate 'Change' %}</button>{% endif %}
+              {% if can_delete_concept %}<button type="button" class="md-btn md-btn--danger" data-md-action="delete">{% translate 'Delete' %}</button>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <template>
+      <tr data-pk=""
+          data-url-change="{% url 'admin:utilities_concept_change' '__pk__' %}{{ concept_popup_query }}"
+          data-url-delete="{% url 'admin:utilities_concept_delete' '__pk__' %}{{ concept_popup_query }}">
+        <td class="md-concept"></td>
+        <td class="md-parent"></td>
+        <td><span class="md-tag" data-yes="{% translate 'Yes' %}" data-no="{% translate 'No' %}"></span></td>
+        <td class="md-actions">
+          {% if can_change_concept %}<button type="button" class="md-btn md-btn--ghost" data-md-action="change">{% translate 'Change' %}</button>{% endif %}
+          {% if can_delete_concept %}<button type="button" class="md-btn md-btn--danger" data-md-action="delete">{% translate 'Delete' %}</button>{% endif %}
+        </td>
+      </tr>
+    </template>
+
+    <dialog class="md-modal" aria-labelledby="md-modal-title">
+      <div class="md-modal__head">
+        <strong class="md-modal__title" id="md-modal-title"></strong>
+        <button type="button" class="md-modal__close" data-md-action="close" aria-label="{% translate 'Close' %}">&times;</button>
+      </div>
+      <iframe title="{{ detail_opts.verbose_name }}"></iframe>
+    </dialog>
+  {% endif %}
+</div>
+{% endblock %}

@@ -3427,6 +3427,18 @@ msgstr "Conceitos"
 msgid "TOTALS"
 msgstr "Totais"
 
+msgid "Change %(name)s"
+msgstr "Modificar %(name)s"
+
+msgid "Delete %(name)s"
+msgstr "Excluir %(name)s"
+
+msgid "Save the %(name)s to register its %(name_plural)s."
+msgstr "Para cadastrar %(name_plural)s, salve antes o registro de %(name)s."
+
+msgid "No %(name_plural)s registered."
+msgstr "Nenhum registro de %(name_plural)s."
+
 #~ msgid ""
 #~ "Please describe the citizen science aspect(s) of the project that warrant "
 #~ "your registration in Cívis. This information will not be visible on the "
