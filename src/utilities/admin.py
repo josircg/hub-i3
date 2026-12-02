@@ -1,4 +1,7 @@
+import io
 import json
+import os
+import zipfile
 
 from django import forms
 from django.conf import settings
@@ -8,12 +11,16 @@ from django.contrib.admin.views.main import ChangeList
 from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.contenttypes.admin import GenericTabularInline
 from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
 from django.template.response import TemplateResponse
+from django.urls import path
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from .actions import export_as_csv_action
+from .api.serializers import SchemaExportSerializer
 from .models import Concept, IndexType, Keyword, Schema, Translation
 
 
@@ -103,6 +110,30 @@ class SchemaAdmin(admin.ModelAdmin):
     inlines = (TranslationInline,)
     autocomplete_fields = ('parent_schema',)
     list_select_related = ('parent_schema',)
+
+    def get_urls(self):
+        """Add the export URL before the model admin URLs, so it is not taken as an object id."""
+        info = self.model._meta.app_label, self.model._meta.model_name
+        export_url = path('export/', self.admin_site.admin_view(self.export_view), name='{}_{}_export'.format(*info))
+        return [export_url] + super().get_urls()
+
+    def export_view(self, request):
+        """Download a zip with ``schemas.json`` (schemas, concepts and translations) and the concept images."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+
+        schemas = Schema.objects.for_export()
+        data = SchemaExportSerializer(schemas, many=True).data
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+            zip_file.writestr('schemas.json', json.dumps(data, ensure_ascii=False, indent=2))
+            for concept in (c for schema in schemas for c in schema.concept_set.all() if c.image):
+                if os.path.exists(concept.image.path):
+                    zip_file.write(concept.image.path, concept.image.name)
+
+        response = HttpResponse(buffer.getvalue(), content_type='application/zip')
+        response['Content-Disposition'] = 'attachment; filename="schemas.zip"'
+        return response
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         """Use the URLField admin widget for the url, which is a TextField in the model."""

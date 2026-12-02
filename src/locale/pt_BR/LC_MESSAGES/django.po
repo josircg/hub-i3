@@ -3359,6 +3359,9 @@ msgstr "Adicionar à biblioteca"
 msgid "Export as CSV"
 msgstr "Exportar como CSV"
 
+msgid "Export"
+msgstr "Exportar"
+
 #, python-format
 msgid "A translation for %s already exists for this object."
 msgstr "Já existe uma tradução para %s para este objeto."

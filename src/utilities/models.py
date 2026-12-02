@@ -8,6 +8,7 @@ from django.db import models
 from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 
+from .file import uuid_image_upload_to
 from .managers import ConceptQuerySet, SchemaQuerySet, SearchIndexQuerySet
 
 
@@ -142,7 +143,7 @@ class Keyword(models.Model):
 
 class Schema(AbstractTranslatedModel):
     """Foundational cognitive framework that aids in organizing and understanding concepts."""
-    description = models.TextField(_('Description'))
+    description = models.TextField(_('Description'), unique=True)
     reference = models.TextField(_('Reference'))
     url = models.TextField(blank=True, null=True, validators=[URLValidator()])
     external_code = models.CharField(_('External Code'), max_length=20, blank=True, null=True)
@@ -165,7 +166,7 @@ class Concept(AbstractTranslatedModel):
     parent_concept = models.ForeignKey('Concept', related_name='children', on_delete=models.PROTECT,
                                        blank=True, null=True, verbose_name=_('Parent Concept'))
     description = models.TextField(_('Description'))
-    image = models.ImageField(_('Image'), upload_to='images/', blank=True, null=True)
+    image = models.ImageField(_('Image'), upload_to=uuid_image_upload_to, blank=True, null=True)
     active = models.BooleanField(_('Active'), default=True)
 
     str_field = 'concept'
