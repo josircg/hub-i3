@@ -2,25 +2,32 @@ import io
 import json
 import os
 import zipfile
+from pathlib import PurePosixPath
 
 from django import forms
 from django.conf import settings
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.views.main import ChangeList
 from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.contenttypes.admin import GenericTabularInline
 from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
-from django.core.exceptions import PermissionDenied
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
+from django.core.files.storage import default_storage
+from django.db import transaction
 from django.http import HttpResponse
+from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from .actions import export_as_csv_action
-from .api.serializers import SchemaExportSerializer
+from .api.serializers import ConceptExportSerializer, SchemaExportSerializer, TranslationExportSerializer
+from .forms import SchemaImportForm
 from .models import Concept, IndexType, Keyword, Schema, Translation
 
 
@@ -101,6 +108,58 @@ class IndexTypeAdmin(admin.ModelAdmin):
     ordering = ('order',)
 
 
+def flatten_errors(errors, name=''):
+    """Yield ``(field name, message)`` pairs from the (possibly nested) errors of a serializer."""
+    if isinstance(errors, dict):
+        for key, value in errors.items():
+            if isinstance(key, int):
+                yield from flatten_errors(value, f'{name}[{key}]')
+            else:
+                yield from flatten_errors(value, f'{name}.{key}' if name else key)
+        return
+    for index, value in enumerate(errors):
+        if isinstance(value, (dict, list)):
+            yield from flatten_errors(value, f'{name}[{index}]')
+        else:
+            yield name, str(value)
+
+
+class ImportResult:
+    """Counters, validation errors and the images still to extract of a Schema import."""
+
+    def __init__(self, zip_names=()):
+        """
+        :param zip_names: names of the files inside the zip
+        """
+        self.schemas = 0
+        self.concepts = 0
+        self.missing_images = 0
+        self.errors = []
+        self.images = set()
+        self.zip_names = set(zip_names)
+        self.seen_schemas = set()
+        self.seen_concepts = set()
+
+    def add_error(self, location, name, message):
+        """Add an error found in the object at ``location`` (list of labels, outermost first)."""
+        self.errors.append({'location': ' › '.join(location), 'field': name, 'message': message})
+
+    def add_errors(self, location, errors):
+        """Add every message of the (possibly nested) errors of a serializer."""
+        for name, message in flatten_errors(errors):
+            self.add_error(location, name, message)
+
+    def merge(self, unit):
+        """Add the result of one schema: only its errors when it failed, otherwise also its counts and images."""
+        self.errors.extend(unit.errors)
+        if unit.errors:
+            return
+        self.schemas += unit.schemas
+        self.concepts += unit.concepts
+        self.missing_images += unit.missing_images
+        self.images |= unit.images
+
+
 @admin.register(Schema)
 class SchemaAdmin(admin.ModelAdmin):
     """Schema admin with its Concepts listed on the change form (master-detail, detail edited in a modal)."""
@@ -112,10 +171,11 @@ class SchemaAdmin(admin.ModelAdmin):
     list_select_related = ('parent_schema',)
 
     def get_urls(self):
-        """Add the export URL before the model admin URLs, so it is not taken as an object id."""
+        """Add the export and import URLs before the model admin URLs, so they are not taken as an object id."""
         info = self.model._meta.app_label, self.model._meta.model_name
         export_url = path('export/', self.admin_site.admin_view(self.export_view), name='{}_{}_export'.format(*info))
-        return [export_url] + super().get_urls()
+        import_url = path('import/', self.admin_site.admin_view(self.import_view), name='{}_{}_import'.format(*info))
+        return [export_url, import_url] + super().get_urls()
 
     def export_view(self, request):
         """Download a zip with ``schemas.json`` (schemas, concepts and translations) and the concept images."""
@@ -134,6 +194,183 @@ class SchemaAdmin(admin.ModelAdmin):
         response = HttpResponse(buffer.getvalue(), content_type='application/zip')
         response['Content-Disposition'] = 'attachment; filename="schemas.zip"'
         return response
+
+    def has_import_permission(self, request):
+        """Return whether the user can add and change both schemas and concepts, as the import does."""
+        concept_admin = self.admin_site._registry[Concept]
+        return all((
+            self.has_add_permission(request), self.has_change_permission(request),
+            concept_admin.has_add_permission(request), concept_admin.has_change_permission(request),
+        ))
+
+    def import_view(self, request):
+        """Upload the zip made by the export and create or update its schemas, listing the ones with errors."""
+        if not self.has_import_permission(request):
+            raise PermissionDenied
+
+        form = SchemaImportForm(request.POST or None, request.FILES or None)
+        errors = []
+        if request.method == 'POST' and form.is_valid():
+            result = self.import_schemas(form.schemas, form.zip_file)
+            if result.schemas or not result.errors:
+                self.report_import(request, result)
+            if not result.errors:
+                return redirect('admin:utilities_schema_changelist')
+            errors = result.errors
+
+        context = {
+            **self.admin_site.each_context(request),
+            'opts': self.model._meta,
+            'title': _('Import schemas'),
+            'form': form,
+            'errors': errors,
+            'media': self.media + form.media,
+        }
+        return TemplateResponse(request, 'admin/utilities/schema/import.html', context)
+
+    def report_import(self, request, result):
+        """Tell how many schemas and concepts were imported, and warn about the images that were not found."""
+        schemas = ngettext('%(count)d schema', '%(count)d schemas', result.schemas) % {'count': result.schemas}
+        concepts = ngettext('%(count)d concept', '%(count)d concepts', result.concepts) % {'count': result.concepts}
+        self.message_user(request, _('Imported %(schemas)s and %(concepts)s.') % {
+            'schemas': schemas, 'concepts': concepts})
+        if result.missing_images:
+            self.message_user(request, ngettext(
+                '%(count)d image is neither in the zip file nor in the media folder: its concept was imported '
+                'without image.',
+                '%(count)d images are neither in the zip file nor in the media folder: their concepts were imported '
+                'without image.',
+                result.missing_images) % {'count': result.missing_images}, messages.WARNING)
+
+    def import_schemas(self, items, zip_file):
+        """
+        Create or update the schemas of ``items``, each one with its concepts and translations, or none of them.
+
+        A schema with any error is not saved at all, and its errors are listed in the result. The images are
+        extracted only after the schemas are saved, because files are not rolled back.
+
+        :param items: list of schema dicts, as exported (parents before children)
+        :param zip_file: opened zip with the images
+        :return: the :class:`ImportResult`, with the counts of what was saved and the errors of what was not
+        """
+        result = ImportResult(zip_file.namelist())
+        for item in items:
+            self.import_schema(item, result)
+
+        for name in sorted(result.images):
+            zip_file.extract(name, settings.MEDIA_ROOT)
+        return result
+
+    def import_schema(self, item, result):
+        """Save one schema of the file (found by its description) with its concepts, or nothing if any is invalid."""
+        description = item.get('description')
+        key = description if isinstance(description, str) else None
+        location = [f'{Schema._meta.verbose_name} "{key}"']
+        if key in result.seen_schemas:
+            result.add_error(location, 'description', _('Duplicated in the file.'))
+            return
+        result.seen_schemas.add(key)
+
+        unit = ImportResult(result.zip_names)
+        with transaction.atomic():
+            self.save_schema(item, key, location, unit)
+            if unit.errors:
+                transaction.set_rollback(True)
+        result.merge(unit)
+
+    def save_schema(self, item, key, location, unit):
+        """Save the schema, its translations and its concepts, adding to ``unit`` what was found."""
+        instance = Schema.objects.filter(description=key).first() if key else None
+        serializer = SchemaExportSerializer(instance, data=item)
+        if not serializer.is_valid():
+            unit.add_errors(location, serializer.errors)
+            return
+
+        schema = serializer.save()
+        self.save_translations(schema, item.get('translations'), location, unit)
+        unit.schemas += 1
+        concepts = item.get('concepts') or []
+        if not isinstance(concepts, list):
+            unit.add_error(location, 'concepts', _('Must be a list.'))
+            return
+        for concept_item in concepts:
+            self.import_concept(schema, concept_item, location, unit)
+
+    def import_concept(self, schema, item, location, result):
+        """Save one concept of a schema (found by its name), its translations and its image."""
+        if not isinstance(item, dict):
+            result.add_error(location, 'concepts', _('Each concept must be an object.'))
+            return
+
+        name = item.get('concept')
+        key = name if isinstance(name, str) else None
+        location = location + [f'{Concept._meta.verbose_name} "{key}"']
+        if (schema.pk, key) in result.seen_concepts:
+            result.add_error(location, 'concept', _('Duplicated in the file.'))
+            return
+        result.seen_concepts.add((schema.pk, key))
+
+        instance = Concept.objects.filter(schema=schema, concept=key).first() if key else None
+        data = {key_: value for key_, value in item.items() if key_ != 'image'}
+        serializer = ConceptExportSerializer(instance, data=data, context={'schema': schema})
+        if not serializer.is_valid():
+            result.add_errors(location, serializer.errors)
+            return
+
+        concept = serializer.save(schema=schema)
+        self.save_translations(concept, item.get('translations'), location, result)
+        if 'image' in item:
+            self.save_image(concept, item['image'], location, result)
+        result.concepts += 1
+
+    @staticmethod
+    def save_translations(obj, translations, location, result):
+        """Create or update the translations of ``obj`` by language, keeping the ones missing in ``translations``."""
+        serializer = TranslationExportSerializer(data=translations or [], many=True)
+        if not serializer.is_valid():
+            result.add_errors(location, {'translations': serializer.errors})
+            return
+
+        content_type = ContentType.objects.get_for_model(obj)
+        for translation in serializer.validated_data:
+            Translation.objects.update_or_create(
+                content_type=content_type, object_id=obj.pk, language=translation['language'],
+                defaults={'text': translation['text']})
+
+    @staticmethod
+    def is_valid_image_name(name):
+        """Return whether ``name`` is a relative path inside the media folder that fits the image field."""
+        if not isinstance(name, str) or '\\' in name or len(name) > Concept._meta.get_field('image').max_length:
+            return False
+        path = PurePosixPath(name)
+        if not path.name or path.is_absolute() or '..' in path.parts:
+            return False
+        try:
+            default_storage.path(name)
+        except SuspiciousFileOperation:
+            return False
+        return True
+
+    def save_image(self, concept, name, location, result):
+        """
+        Point the concept to the image ``name``, or clear it when empty.
+
+        An image missing in the media folder is queued to be extracted from the zip. When the zip does not have it
+        either, the concept gets no image.
+        """
+        if name:
+            if not self.is_valid_image_name(name):
+                result.add_error(location, 'image', _('Invalid image path.'))
+                return
+            if not os.path.exists(default_storage.path(name)):
+                if name in result.zip_names:
+                    result.images.add(name)
+                else:
+                    result.missing_images += 1
+                    name = None
+
+        concept.image = name or None
+        concept.save(update_fields=['image'])
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         """Use the URLField admin widget for the url, which is a TextField in the model."""

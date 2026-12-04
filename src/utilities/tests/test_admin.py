@@ -1,12 +1,16 @@
 import io
 import json
+import os
 import tempfile
 import zipfile
 
 from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.messages import get_messages
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from model_bakery import baker
@@ -227,3 +231,261 @@ class SchemaExportTestCase(TestCase):
     def test_export_requires_view_permission(self):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+def schema_item(description, concepts=(), **extra):
+    """Return an exported schema dict (as in schemas.json)."""
+    item = {'description': description, 'reference': 'ref', 'url': None, 'external_code': None,
+            'parent_schema': None, 'active': True, 'translations': [], 'concepts': list(concepts)}
+    return {**item, **extra}
+
+
+def concept_item(concept, **extra):
+    """Return an exported concept dict (as in schemas.json)."""
+    item = {'concept': concept, 'description': f'{concept} description', 'parent_concept': None, 'image': None,
+            'active': True, 'translations': []}
+    return {**item, **extra}
+
+
+class SchemaImportTestCase(TestCase):
+    """Import of the zip made by the export: upsert, all or nothing, errors listed, images extracted."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = baker.make(User, is_staff=True, is_superuser=True)
+        cls.staff = baker.make(User, is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        self.url = reverse('admin:utilities_schema_import')
+        self.changelist_url = reverse('admin:utilities_schema_changelist')
+
+    @staticmethod
+    def make_upload(schemas, files=None, name='schemas.zip', raw=None):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as zip_file:
+            if schemas is not None:
+                zip_file.writestr('schemas.json', raw if raw is not None else json.dumps(schemas))
+            for filename, content in (files or {}).items():
+                zip_file.writestr(filename, content)
+        return SimpleUploadedFile(name, buffer.getvalue(), content_type='application/zip')
+
+    def post(self, schemas, **kwargs):
+        # English, so the messages do not depend on the compiled catalogs.
+        data = {'file': self.make_upload(schemas, **kwargs)}
+        return self.client.post(self.url, data, headers={'accept-language': 'en'})
+
+    @staticmethod
+    def messages_of(response):
+        return [str(message) for message in get_messages(response.wsgi_request)]
+
+    def test_changelist_links_to_import(self):
+        response = self.client.get(self.changelist_url)
+        self.assertContains(response, f'<a href="{self.url}" class="historylink">')
+
+    def test_get_shows_the_form_accepting_only_zip(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'accept=".zip"')
+
+    def test_creates_schemas_concepts_and_translations_then_redirects(self):
+        parent = schema_item(
+            'Parent schema', [concept_item('Root', translations=[{'language': 'es', 'text': 'Raiz'}])],
+            translations=[{'language': 'en', 'text': 'Parent'}])
+        child = schema_item('Child schema', [concept_item('Leaf', parent_concept='Root')],
+                            parent_schema='Parent schema')
+        response = self.post([parent, child])
+
+        self.assertRedirects(response, self.changelist_url, fetch_redirect_response=False)
+        self.assertEqual(self.messages_of(response), ['Imported 2 schemas and 2 concepts.'])
+        schema = Schema.objects.get(description='Child schema')
+        self.assertEqual(schema.parent_schema.description, 'Parent schema')
+        leaf = schema.concept_set.get()
+        self.assertEqual(leaf.parent_concept, Concept.objects.get(concept='Root'))
+        self.assertEqual(Concept.objects.get(concept='Root').translations.get().text, 'Raiz')
+        self.assertEqual(Schema.objects.get(description='Parent schema').translations.get().text, 'Parent')
+
+    def test_updates_existing_objects_and_merges_translations(self):
+        schema = baker.make('utilities.Schema', description='Parent schema', external_code='OLD')
+        concept = baker.make('utilities.Concept', schema=schema, concept='Root', description='old')
+        baker.make('utilities.Translation', language='es', text='viejo', content_object=schema)
+        baker.make('utilities.Translation', language='pt-br', text='antigo', content_object=schema)
+
+        response = self.post([schema_item(
+            'Parent schema', [concept_item('Root', description='new')], external_code='NEW',
+            translations=[{'language': 'es', 'text': 'nuevo'}, {'language': 'en', 'text': 'new'}])])
+
+        self.assertRedirects(response, self.changelist_url, fetch_redirect_response=False)
+        self.assertEqual(Schema.objects.count(), 1)
+        self.assertEqual(Concept.objects.count(), 1)
+        schema.refresh_from_db()
+        concept.refresh_from_db()
+        self.assertEqual(schema.external_code, 'NEW')
+        self.assertEqual(concept.description, 'new')
+        self.assertEqual(dict(schema.translations.values_list('language', 'text')),
+                         {'es': 'nuevo', 'en': 'new', 'pt-br': 'antigo'})
+
+    def test_round_trip_of_the_export(self):
+        parent = baker.make('utilities.Schema', description='Parent schema')
+        child = baker.make('utilities.Schema', description='Child schema', parent_schema=parent)
+        root = baker.make('utilities.Concept', schema=parent, concept='Root')
+        baker.make('utilities.Concept', schema=child, concept='Leaf', parent_concept=root)
+        baker.make('utilities.Translation', language='es', text='Hijo', content_object=child)
+        export_url = reverse('admin:utilities_schema_export')
+        exported = self.client.get(export_url).content
+
+        Concept.objects.update(parent_concept=None)
+        Concept.objects.all().delete()
+        Schema.objects.update(parent_schema=None)
+        Schema.objects.all().delete()
+        upload = SimpleUploadedFile('schemas.zip', exported, content_type='application/zip')
+        response = self.client.post(self.url, {'file': upload})
+
+        self.assertRedirects(response, self.changelist_url, fetch_redirect_response=False)
+        again = self.client.get(export_url).content
+        self.assertEqual(zipfile.ZipFile(io.BytesIO(again)).read('schemas.json'),
+                         zipfile.ZipFile(io.BytesIO(exported)).read('schemas.json'))
+
+    def test_saves_the_valid_schemas_and_lists_the_errors_of_the_others(self):
+        valid = schema_item('Valid schema', [concept_item('Root')])
+        invalid = schema_item('Invalid schema', [concept_item('Leaf')], parent_schema='Unknown')
+        del invalid['reference']
+        response = self.post([valid, invalid])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(Schema.objects.values_list('description', flat=True)), ['Valid schema'])
+        self.assertEqual(list(Concept.objects.values_list('concept', flat=True)), ['Root'])
+        errors = {(error['location'], error['field']) for error in response.context['errors']}
+        self.assertEqual(errors, {('Schema "Invalid schema"', 'reference'),
+                                  ('Schema "Invalid schema"', 'parent_schema')})
+        self.assertContains(response, 'Invalid schema')
+        self.assertEqual(self.messages_of(response), ['Imported 1 schema and 1 concept.'])
+
+    def test_schema_with_an_invalid_concept_is_not_saved_at_all(self):
+        schema = baker.make('utilities.Schema', description='Existing schema', external_code='OLD')
+        concept = baker.make('utilities.Concept', schema=schema, concept='Root', description='old')
+        broken = schema_item('Existing schema', [concept_item('Root', description='new'),
+                                                 concept_item('Leaf', parent_concept='Nope')],
+                             external_code='NEW', translations=[{'language': 'es', 'text': 'x'}])
+        broken_new = schema_item('New schema', [concept_item('Leaf', parent_concept='Nope')])
+        response = self.post([broken, broken_new, schema_item('Good schema')])
+
+        self.assertEqual(response.status_code, 200)
+        schema.refresh_from_db()
+        concept.refresh_from_db()
+        self.assertEqual((schema.external_code, concept.description), ('OLD', 'old'))
+        self.assertFalse(schema.translations.exists())
+        self.assertEqual(set(Schema.objects.values_list('description', flat=True)),
+                         {'Existing schema', 'Good schema'})
+        self.assertEqual(Concept.objects.count(), 1)
+
+    def test_child_of_a_schema_that_was_not_saved_fails_too(self):
+        broken = schema_item('Parent schema')
+        del broken['reference']
+        child = schema_item('Child schema', parent_schema='Parent schema')
+        response = self.post([broken, child])
+
+        errors = {(error['location'], error['field']) for error in response.context['errors']}
+        self.assertEqual(errors, {('Schema "Parent schema"', 'reference'), ('Schema "Child schema"', 'parent_schema')})
+        self.assertFalse(Schema.objects.exists())
+        self.assertEqual(self.messages_of(response), [])
+
+    def test_parent_concept_must_be_a_concept_of_the_parent_schema(self):
+        baker.make('utilities.Concept', schema=baker.make('utilities.Schema'), concept='Elsewhere')
+        parent = schema_item('Parent schema', [concept_item('Root')])
+        child = schema_item('Child schema', [concept_item('Leaf', parent_concept='Elsewhere')],
+                            parent_schema='Parent schema')
+        orphan = schema_item('Orphan schema', [concept_item('Leaf', parent_concept='Root')])
+        response = self.post([parent, child, orphan])
+
+        errors = {(error['location'], error['field']) for error in response.context['errors']}
+        self.assertEqual(errors, {('Schema "Child schema" › Concept "Leaf"', 'parent_concept'),
+                                  ('Schema "Orphan schema" › Concept "Leaf"', 'parent_concept')})
+
+    def test_duplicates_in_the_file_are_errors(self):
+        response = self.post([
+            schema_item('Same', [concept_item('Root'), concept_item('Root')]), schema_item('Same')])
+
+        errors = {(error['location'], error['field']) for error in response.context['errors']}
+        self.assertEqual(errors, {('Schema "Same" › Concept "Root"', 'concept'), ('Schema "Same"', 'description')})
+        self.assertFalse(Schema.objects.exists())
+
+    def test_invalid_translation_language_is_an_error(self):
+        response = self.post([schema_item('Schema', translations=[{'language': 'xx', 'text': 'x'}])])
+
+        self.assertEqual([error['field'] for error in response.context['errors']], ['translations[0].language'])
+        self.assertFalse(Schema.objects.exists())
+
+    def test_rejects_file_that_is_not_a_zip(self):
+        upload = SimpleUploadedFile('schemas.json', b'[]', content_type='application/json')
+        response = self.client.post(self.url, {'file': upload})
+        self.assertFormError(response.context['form'], 'file', 'Only zip files are accepted.')
+
+    def test_rejects_zip_without_schemas_json(self):
+        response = self.post(None, files={'other.json': '[]'})
+        self.assertFormError(response.context['form'], 'file', 'The zip file has no schemas.json.')
+
+    def test_rejects_invalid_json_and_json_that_is_not_a_list_of_objects(self):
+        response = self.post(None, files={'schemas.json': '{bad'})
+        self.assertFormError(response.context['form'], 'file', 'schemas.json is not a valid JSON file.')
+        response = self.post({'description': 'x'})
+        self.assertFormError(response.context['form'], 'file', 'schemas.json must contain a list of schemas.')
+        response = self.post(['x'])
+        self.assertFormError(response.context['form'], 'file', 'schemas.json must contain a list of schemas.')
+
+    def test_extracts_missing_images_and_keeps_existing_ones(self):
+        media = self.enterContext(tempfile.TemporaryDirectory())
+        with override_settings(MEDIA_ROOT=media):
+            default_storage.save('images/old.png', ContentFile(b'old'))
+            concepts = [concept_item('New', image='images/new.png'), concept_item('Old', image='images/old.png')]
+            response = self.post([schema_item('Schema', concepts)],
+                                 files={'images/new.png': b'new', 'images/old.png': b'overwritten'})
+
+            self.assertRedirects(response, self.changelist_url, fetch_redirect_response=False)
+            with open(f'{media}/images/new.png', 'rb') as new, open(f'{media}/images/old.png', 'rb') as old:
+                self.assertEqual((new.read(), old.read()), (b'new', b'old'))
+            self.assertEqual(Concept.objects.get(concept='New').image.name, 'images/new.png')
+            self.assertEqual(Concept.objects.get(concept='Old').image.name, 'images/old.png')
+
+    def test_only_the_images_of_the_saved_schemas_are_extracted(self):
+        media = self.enterContext(tempfile.TemporaryDirectory())
+        with override_settings(MEDIA_ROOT=media):
+            good = schema_item('Good', [concept_item('Root', image='images/good.png')])
+            bad = schema_item('Bad', [concept_item('Root', image='images/bad.png')], parent_schema='Unknown')
+            self.post([good, bad], files={'images/good.png': b'good', 'images/bad.png': b'bad'})
+
+            self.assertEqual(os.listdir(f'{media}/images'), ['good.png'])
+
+    def test_image_missing_in_zip_and_in_media_imports_concept_without_image(self):
+        with override_settings(MEDIA_ROOT=self.enterContext(tempfile.TemporaryDirectory())):
+            response = self.post([schema_item('Schema', [concept_item('Root', image='images/none.png')])])
+
+        self.assertRedirects(response, self.changelist_url, fetch_redirect_response=False)
+        self.assertFalse(Concept.objects.get(concept='Root').image)
+        self.assertEqual(len(self.messages_of(response)), 2)
+        self.assertIn('1 image is neither in the zip file nor in the media folder', self.messages_of(response)[1])
+
+    def test_unsafe_image_paths_are_rejected_and_nothing_is_written(self):
+        media = self.enterContext(tempfile.TemporaryDirectory())
+        with override_settings(MEDIA_ROOT=f'{media}/media'):
+            for path in ('../escape.png', '/tmp/escape.png', 'images/../../escape.png', 'images\\escape.png'):
+                with self.subTest(path=path):
+                    response = self.post([schema_item('Schema', [concept_item('Root', image=path)])],
+                                         files={path: b'x'})
+                    self.assertEqual([error['field'] for error in response.context['errors']], ['image'])
+                    self.assertFalse(Schema.objects.exists())
+        self.assertEqual(os.listdir(media), [])
+
+    def test_requires_add_and_change_permissions_on_schema_and_concept(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, {'file': self.make_upload([])}).status_code, 403)
+
+        self.staff.user_permissions.set(Permission.objects.filter(
+            codename__in=['view_schema', 'add_schema', 'change_schema', 'add_concept']))
+        self.client.force_login(User.objects.get(pk=self.staff.pk))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+        self.staff.user_permissions.add(Permission.objects.get(codename='change_concept'))
+        self.client.force_login(User.objects.get(pk=self.staff.pk))
+        self.assertEqual(self.client.get(self.url).status_code, 200)
