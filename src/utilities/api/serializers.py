@@ -17,10 +17,18 @@ class TranslationExportSerializer(serializers.ModelSerializer):
         fields = ('language', 'text')
 
 
+class ParentConceptField(serializers.SlugRelatedField):
+    """Parent concept referenced by name, resolved among the concepts of the parent schema of ``context['schema']``."""
+
+    def get_queryset(self):
+        """Return the concepts of the parent schema (none when the schema has no parent schema)."""
+        schema = self.context.get('schema')
+        return Concept.objects.filter(schema_id=schema.parent_schema_id if schema else None)
+
+
 class ConceptExportSerializer(serializers.ModelSerializer):
     """Concept for export/import, without ids. The schema is implied by the nesting in the schema."""
-    parent_concept = serializers.SlugRelatedField(
-        slug_field='concept', queryset=Concept.objects.all(), allow_null=True, required=False)
+    parent_concept = ParentConceptField(slug_field='concept', allow_null=True, required=False)
     image = serializers.ImageField(use_url=False, allow_null=True, required=False)
     translations = TranslationExportSerializer(many=True, read_only=True)
 

@@ -3,6 +3,9 @@
 
 {% block object-tools-items %}
 <li>
+  <a href="{% url 'admin:utilities_schema_import' %}" class="historylink">{% trans "Import" %}</a>
+</li>
+<li>
   <a href="{% url 'admin:utilities_schema_export' %}" class="historylink">{% trans "Export" %}</a>
 </li>
 {{ block.super }}

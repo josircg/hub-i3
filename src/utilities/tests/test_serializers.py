@@ -2,7 +2,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 from model_bakery import baker
 
-from utilities.api.serializers import SchemaExportSerializer
+from utilities.api.serializers import ConceptExportSerializer, SchemaExportSerializer
 from utilities.models import Concept, Schema
 
 
@@ -48,3 +48,34 @@ class SchemaExportSerializerTests(TestCase):
         names = [schema.description for schema in Schema.objects.for_export()]
         self.assertLess(names.index('Parent'), names.index('Child'))
         self.assertLess(names.index('Child'), names.index(grandchild.description))
+
+
+class ConceptImportValidationTests(TestCase):
+    """The concept serializer resolves the parent concept by name inside the parent schema of the schema."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.parent = baker.make('utilities.Schema', description='Parent')
+        cls.other = baker.make('utilities.Schema', description='Other')
+        cls.child = baker.make('utilities.Schema', description='Child', parent_schema=cls.parent)
+        cls.orphan = baker.make('utilities.Schema', description='Orphan')
+        cls.root = baker.make('utilities.Concept', schema=cls.parent, concept='Root')
+        baker.make('utilities.Concept', schema=cls.other, concept='Root')
+
+    def validate(self, schema, parent_concept):
+        data = {'concept': 'Leaf', 'description': 'd', 'parent_concept': parent_concept}
+        serializer = ConceptExportSerializer(data=data, context={'schema': schema})
+        serializer.is_valid()
+        return serializer
+
+    def test_parent_concept_is_found_in_the_parent_schema_even_if_the_name_repeats_elsewhere(self):
+        serializer = self.validate(self.child, 'Root')
+        self.assertEqual(serializer.errors, {})
+        self.assertEqual(serializer.validated_data['parent_concept'], self.root)
+
+    def test_parent_concept_is_an_error_without_parent_schema_or_outside_of_it(self):
+        self.assertIn('parent_concept', self.validate(self.orphan, 'Root').errors)
+        self.assertIn('parent_concept', self.validate(self.child, 'Missing').errors)
+
+    def test_parent_concept_is_optional(self):
+        self.assertEqual(self.validate(self.orphan, None).errors, {})
