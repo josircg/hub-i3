@@ -474,7 +474,7 @@ class ConceptAdmin(admin.ModelAdmin):
         """
         Make the parent concept depend on the schema.
 
-        In the Schema modal the schema is locked, and the parent concept is hidden
+        In the Schema modal the schema is locked and hidden, and the parent concept is hidden
         when the parent schema has no concepts.
         """
         form = super().get_form(request, obj, change=change, **kwargs)
@@ -492,8 +492,9 @@ class ConceptAdmin(admin.ModelAdmin):
         schema_field.initial = schema_id
         # A disabled field ignores the submitted value, so the POST cannot change the schema.
         schema_field.disabled = True
-        for flag in ('can_add_related', 'can_change_related', 'can_delete_related', 'can_view_related'):
-            setattr(schema_field.widget, flag, False)
+        # Hidden, but still in the form: it keeps the unique validation and the ``#id_schema`` the parent concept reads.
+        # The admin hides the whole row (label included) when all its fields are hidden.
+        schema_field.widget = forms.HiddenInput()
         if not Concept.objects.of_parent_schema_of(schema_id).exists():
             # No parent to choose. Hidden, but still in the form: the current parent is kept and the validation applies.
             # The admin hides the whole row (label included) when all its fields are hidden.
