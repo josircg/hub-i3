@@ -151,8 +151,7 @@ urls, views raiz, dashboard do admin).
   `eucs_platform/dashboard.py`). No Windows (`os.name == 'nt'`) o `admin_tools`
   é removido do `INSTALLED_APPS` em runtime.
 - **API/REST**: `djangorestframework`, `drf-spectacular` (OpenAPI em
-  `/schema/`, `/swagger/` e `/redoc/`, só GET e só para logados). Auth via token/sessão. OAuth/OIDC via `django-oauth-toolkit` e
-  `django-oidc-provider`.
+  `/schema/`, `/swagger/` e `/redoc/`, só GET e só para logados). Auth via token/sessão (sem OAuth2/OIDC).
 - **Mapas**: usa **apenas django-leaflet** (client-side). `LEAFLET_CONFIG` em
   `base.py` (centro em `(-15.125159, -57.636719)`, zoom 3 — visão América do
   Sul), usado via `{% leaflet_map %}` nas páginas de organização/projeto.

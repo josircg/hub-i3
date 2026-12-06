@@ -160,14 +160,13 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 5. O texto indexado DEVE ser normalizado (sem HTML e sem acentuação, via `unidecode`) ao ser gravado (`add_searchindex_text`).
 
 ### Requisito 14 — API REST (CÍVIS API) e integrações de identidade
-**User Story:** Como integrador/sistema externo, quero consumir e submeter conteúdo via API REST autenticada e autorizar aplicações via OAuth2/OIDC, para integrar o Hub I3 com outros sistemas.
+**User Story:** Como integrador/sistema externo, quero consumir e submeter conteúdo via API REST autenticada para integrar o Hub I3 com outros sistemas.
 
 #### Critérios de Aceitação (EARS)
 1. O SISTEMA DEVE expor APIs DRF para projetos (`/api/projects/`, detalhe, criação, tradução e viewsets de topic/status/participationTask), além de organisations, platforms e resources (cada app com seu `api/urls`).
 2. QUANDO um cliente autentica via djoser (`/api/auth/`) por token ou sessão O SISTEMA DEVE emitir/validar as credenciais; e a documentação (`/swagger/`, `/redoc/`) DEVE exigir login (`login_required`).
 3. ENQUANTO o esquema OpenAPI é servido (`HUB 3I API`, drf-spectacular) O SISTEMA DEVE tratá-lo como não público, exigindo usuário autenticado (`IsAuthenticated`).
-4. O SISTEMA DEVE oferecer provedor OAuth2 (`/o/`, oauth2_provider) e OpenID Connect (`/openid/`, oidc_provider).
-5. O SISTEMA DEVE suportar renderização de respostas de API em CSV: `utilities.renderers.CSVRenderer` (baseado em `rest_framework_csv`) é registrado globalmente em `REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES']` (`settings/base.py`), ao lado de `JSONRenderer`, valendo para todas as views DRF que não definam `renderer_classes`. Nenhum `api/` de app define renderer próprio; portanto todos os endpoints da API aceitam CSV via negociação de conteúdo.
+4. O SISTEMA DEVE suportar renderização de respostas de API em CSV: `utilities.renderers.CSVRenderer` (baseado em `rest_framework_csv`) é registrado globalmente em `REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES']` (`settings/base.py`), ao lado de `JSONRenderer`, valendo para todas as views DRF que não definam `renderer_classes`. Nenhum `api/` de app define renderer próprio; portanto todos os endpoints da API aceitam CSV via negociação de conteúdo.
 
 ### Requisito 15 — Integração "Visão" / Geoserver (mapas de projetos)
 **User Story:** Como administrador, quero integrar os projetos georreferenciados ao serviço "Visão"/Geoserver, para exibir e comparar iniciativas em mapas temáticos.
@@ -243,4 +242,4 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 - **Moderador / admin (`is_staff`)**: membro da equipe; aprova/reprova, oculta e destaca conteúdos, e tem conteúdo próprio aprovado automaticamente.
 - **Superusuário**: administrador com acesso total; única categoria autorizada a excluir projetos (`deleteProject`).
 - **Assinante (`Subscriber`)**: pessoa inscrita para receber newsletters, com fluxo de confirmação e descadastro, independente de ter conta.
-- **Integrador / sistema externo**: consumidor da CÍVIS API via token/sessão, OAuth2 ou OIDC.
+- **Integrador / sistema externo**: consumidor da CÍVIS API via token/sessão.
