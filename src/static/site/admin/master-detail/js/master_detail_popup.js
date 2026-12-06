@@ -1,4 +1,4 @@
-/* Runs inside the modal iframe after a Concept is saved or deleted: tells the Schema form what happened. */
+/* Runs inside the modal iframe after a detail object is saved: tells the master form (parent window) what happened. */
 (function () {
   'use strict';
 

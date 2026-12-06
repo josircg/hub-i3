@@ -6,7 +6,7 @@
 {% endblock %}
 
 {% block extrahead %}{{ block.super }}
-{% if not add %}<script defer src="{% static 'site/admin/master-detail/js/master_detail.js' %}?v=1"></script>{% endif %}
+{% if not add %}<script defer src="{% static 'site/admin/master-detail/js/master_detail.js' %}?v=2"></script>{% endif %}
 {% endblock %}
 
 {% block after_field_sets %}
@@ -15,7 +15,6 @@
      data-url-add="{% url 'admin:utilities_concept_add' %}{{ concept_popup_query }}"
      data-title-add="{% blocktranslate with name=detail_opts.verbose_name %}Add {{ name }}{% endblocktranslate %}"
      data-title-change="{% blocktranslate with name=detail_opts.verbose_name %}Change {{ name }}{% endblocktranslate %}"
-     data-title-delete="{% blocktranslate with name=detail_opts.verbose_name %}Delete {{ name }}{% endblocktranslate %}"
      {% endif %}>
   <div class="md-header">
     <h2>{{ detail_opts.verbose_name_plural }}</h2>
@@ -41,7 +40,7 @@
         {% for concept in concepts %}
           <tr data-pk="{{ concept.pk }}"
               data-url-change="{% url 'admin:utilities_concept_change' concept.pk %}{{ concept_popup_query }}"
-              data-url-delete="{% url 'admin:utilities_concept_delete' concept.pk %}{{ concept_popup_query }}">
+              data-url-delete="{% url 'admin:utilities_concept_delete' concept.pk %}{{ master_origin_query }}">
             <td class="md-concept">{{ concept.concept }}</td>
             <td class="md-parent">{{ concept.parent_concept|default_if_none:'' }}</td>
             <td>
@@ -60,7 +59,7 @@
     <template>
       <tr data-pk=""
           data-url-change="{% url 'admin:utilities_concept_change' '__pk__' %}{{ concept_popup_query }}"
-          data-url-delete="{% url 'admin:utilities_concept_delete' '__pk__' %}{{ concept_popup_query }}">
+          data-url-delete="{% url 'admin:utilities_concept_delete' '__pk__' %}{{ master_origin_query }}">
         <td class="md-concept"></td>
         <td class="md-parent"></td>
         <td><span class="md-tag" data-yes="{% translate 'Yes' %}" data-no="{% translate 'No' %}"></span></td>

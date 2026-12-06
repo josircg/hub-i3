@@ -18,7 +18,6 @@
 
   function openModal(kind, url) {
     title.textContent = root.dataset['title' + kind];
-    dialog.classList.toggle('md-modal--sm', kind === 'Delete');
     frame.src = url;
     if (!dialog.open) {
       dialog.showModal();
@@ -88,15 +87,6 @@
     }
   }
 
-  function onDeleted(data) {
-    const row = findRow(data.pk);
-    if (row) {
-      row.remove();
-    }
-    closeModal();
-    refreshEmptyNotice();
-  }
-
   window.addEventListener('message', function (event) {
     const data = event.data;
     if (event.origin !== window.location.origin || event.source !== frame.contentWindow) {
@@ -105,11 +95,7 @@
     if (!data || data.source !== 'master-detail') {
       return;
     }
-    if (data.action === 'delete') {
-      onDeleted(data);
-    } else {
-      onSaved(data);
-    }
+    onSaved(data);
   });
 
   root.addEventListener('click', function (event) {
@@ -126,7 +112,8 @@
         openModal('Change', row.dataset.urlChange);
         break;
       case 'delete':
-        openModal('Delete', row.dataset.urlDelete);
+        // Not in the modal: the regular delete page lists the related objects and comes back to the master.
+        window.location.assign(row.dataset.urlDelete);
         break;
       case 'close':
         closeModal();

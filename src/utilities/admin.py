@@ -9,17 +9,17 @@ from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.views.main import ChangeList
-from django.contrib.admin.widgets import AdminURLFieldWidget
+from django.contrib.admin.widgets import AdminTextareaWidget, AdminURLFieldWidget
 from django.contrib.contenttypes.admin import GenericTabularInline
 from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
-from django.urls import path
+from django.urls import path, reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -29,6 +29,9 @@ from .actions import export_as_csv_action
 from .api.serializers import ConceptExportSerializer, SchemaExportSerializer, TranslationExportSerializer
 from .forms import SchemaImportForm
 from .models import Concept, IndexType, Keyword, Schema, Translation
+
+# Rows of the textarea of the name fields (TextFields in the model), instead of the Django default of 10.
+NAME_FIELD_ROWS = 2
 
 
 class TranslationInlineFormset(BaseGenericInlineFormSet):
@@ -373,9 +376,11 @@ class SchemaAdmin(admin.ModelAdmin):
         concept.save(update_fields=['image'])
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
-        """Use the URLField admin widget for the url, which is a TextField in the model."""
+        """Use the URLField admin widget for the url (a TextField in the model) and a short textarea for the name."""
         if db_field.name == 'url':
             kwargs['widget'] = AdminURLFieldWidget
+        elif db_field.name == 'description':
+            kwargs['widget'] = AdminTextareaWidget(attrs={'rows': NAME_FIELD_ROWS})
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
@@ -385,6 +390,7 @@ class SchemaAdmin(admin.ModelAdmin):
             'detail_opts': Concept._meta,
             'concepts': obj.concept_set.select_related('parent_concept') if not add else [],
             'concept_popup_query': f'?{IS_POPUP_VAR}=1&schema={obj.pk}' if not add else '',
+            'master_origin_query': f'?schema={obj.pk}' if not add else '',
             'can_add_concept': concept_admin.has_add_permission(request),
             'can_change_concept': concept_admin.has_change_permission(request),
             'can_delete_concept': concept_admin.has_delete_permission(request),
@@ -422,14 +428,34 @@ class ConceptAdmin(admin.ModelAdmin):
             return int(schema_id)
         return None
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        """Use a short textarea for the concept name (the description keeps the default)."""
+        if db_field.name == 'concept':
+            kwargs['widget'] = AdminTextareaWidget(attrs={'rows': NAME_FIELD_ROWS})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
     @method_decorator(xframe_options_sameorigin)
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         """Allow the add and change forms to be framed by the same origin (the Schema modal)."""
         return super().changeform_view(request, object_id, form_url, extra_context)
 
-    @method_decorator(xframe_options_sameorigin)
+    @staticmethod
+    def get_origin_url(request):
+        """
+        Return the change page of the Schema the delete was requested from (``?schema=<pk>``), or None.
+
+        The delete runs in a regular page (not in the modal) and the query string is kept by the confirmation form.
+        """
+        schema_id = request.GET.get('schema', '')
+        if schema_id.isdecimal() and Schema.objects.filter(pk=int(schema_id)).exists():
+            return reverse('admin:utilities_schema_change', args=[int(schema_id)])
+        return None
+
     def delete_view(self, request, object_id, extra_context=None):
-        """Allow the delete confirmation to be framed by the same origin (the Schema modal)."""
+        """Offer a way back to the Schema the delete was requested from."""
+        origin_url = self.get_origin_url(request)
+        if origin_url:
+            extra_context = {**(extra_context or {}), 'origin_url': origin_url}
         return super().delete_view(request, object_id, extra_context)
 
     def get_search_results(self, request, queryset, search_term):
@@ -445,7 +471,12 @@ class ConceptAdmin(admin.ModelAdmin):
         return queryset, use_distinct
 
     def get_form(self, request, obj=None, change=False, **kwargs):
-        """Make the parent concept depend on the schema and lock the schema when served in the Schema modal."""
+        """
+        Make the parent concept depend on the schema.
+
+        In the Schema modal the schema is locked, and the parent concept is hidden
+        when the parent schema has no concepts.
+        """
         form = super().get_form(request, obj, change=change, **kwargs)
         parent_field = form.base_fields['parent_concept']
         # The widget is wrapped by RelatedFieldWidgetWrapper; the query parameter is read from the schema select.
@@ -463,6 +494,10 @@ class ConceptAdmin(admin.ModelAdmin):
         schema_field.disabled = True
         for flag in ('can_add_related', 'can_change_related', 'can_delete_related', 'can_view_related'):
             setattr(schema_field.widget, flag, False)
+        if not Concept.objects.of_parent_schema_of(schema_id).exists():
+            # No parent to choose. Hidden, but still in the form: the current parent is kept and the validation applies.
+            # The admin hides the whole row (label included) when all its fields are hidden.
+            parent_field.widget = forms.HiddenInput()
         return form
 
     @staticmethod
@@ -493,7 +528,9 @@ class ConceptAdmin(admin.ModelAdmin):
         return self.render_master_response(request, self.get_row_data('change', obj))
 
     def response_delete(self, request, obj_display, obj_id):
-        """Notify the Schema form instead of the native popup response when served in its modal."""
-        if self.get_master_schema_id(request) is None:
-            return super().response_delete(request, obj_display, obj_id)
-        return self.render_master_response(request, {'action': 'delete', 'pk': obj_id})
+        """Go back to the Schema the delete was requested from, keeping the native success message."""
+        response = super().response_delete(request, obj_display, obj_id)
+        origin_url = self.get_origin_url(request)
+        if origin_url is None or IS_POPUP_VAR in request.POST:
+            return response
+        return HttpResponseRedirect(origin_url)

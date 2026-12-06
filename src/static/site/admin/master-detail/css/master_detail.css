@@ -28,7 +28,6 @@
   box-shadow: 0 20px 60px #0005;
 }
 #master-detail .md-modal[open] { display: flex; flex-direction: column; }
-#master-detail .md-modal--sm { width: min(560px, 94vw); height: min(420px, 90vh); }
 #master-detail .md-modal::backdrop { background: #0a1a3380; }
 #master-detail .md-modal__head {
   background: var(--hub-primary, #003b8f); color: #fff; padding: 12px 16px;

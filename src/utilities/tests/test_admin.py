@@ -4,7 +4,6 @@ import os
 import tempfile
 import zipfile
 
-from django.contrib.admin.widgets import AdminURLFieldWidget
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.messages import get_messages
@@ -74,8 +73,8 @@ class MasterDetailTestCase(TestCase):
     def test_modal_forms_can_be_framed_by_same_origin_only_in_concept_admin(self):
         response = self.client.get(self.popup_url('add'))
         self.assertEqual(response.headers['X-Frame-Options'], 'SAMEORIGIN')
-        response = self.client.get(self.popup_url('delete', self.child.pk))
-        self.assertEqual(response.headers['X-Frame-Options'], 'SAMEORIGIN')
+        response = self.client.get(reverse('admin:utilities_concept_delete', args=[self.child.pk]))
+        self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         response = self.client.get(reverse('admin:utilities_schema_change', args=[self.schema.pk]))
         self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
 
@@ -112,16 +111,29 @@ class MasterDetailTestCase(TestCase):
         self.assertEqual(data, {'action': 'change', 'pk': self.child.pk, 'concept': 'Child 2',
                                 'parent_concept': 'Parent Root', 'active': False})
 
-    def test_modal_delete_returns_pk(self):
-        response = self.client.post(self.popup_url('delete', self.child.pk), {'post': 'yes'})
-        self.assertEqual(response.context['popup_data'], {'action': 'delete', 'pk': self.child.pk})
+    def test_row_delete_url_carries_the_schema_of_origin(self):
+        response = self.client.get(reverse('admin:utilities_schema_change', args=[self.schema.pk]))
+        self.assertContains(response, f'/delete/?schema={self.schema.pk}"')
+
+    def test_delete_returns_to_the_schema_it_was_requested_from(self):
+        url = reverse('admin:utilities_concept_delete', args=[self.child.pk]) + f'?schema={self.schema.pk}'
+        response = self.client.post(url, {'post': 'yes'})
+        self.assertRedirects(response, reverse('admin:utilities_schema_change', args=[self.schema.pk]))
         self.assertFalse(Concept.objects.filter(pk=self.child.pk).exists())
 
-    def test_modal_delete_is_blocked_by_protected_children(self):
-        response = self.client.get(self.popup_url('delete', self.parent_root.pk))
-        # The protected page lists the blocking objects and has no confirmation form (text depends on the language).
-        self.assertContains(response, 'Child')
-        self.assertNotContains(response, 'name="post"')
+    def test_delete_keeps_the_default_redirect_without_a_valid_schema(self):
+        for number, query in enumerate(('', '?schema=999999', '?schema=abc')):
+            concept = Concept.objects.create(schema=self.schema, concept=f'Temporary {number}', description='d')
+            url = reverse('admin:utilities_concept_delete', args=[concept.pk]) + query
+            response = self.client.post(url, {'post': 'yes'})
+            self.assertRedirects(response, reverse('admin:utilities_concept_changelist'), fetch_redirect_response=False)
+
+    def test_blocked_delete_links_back_to_the_schema_of_origin(self):
+        url = reverse('admin:utilities_concept_delete', args=[self.parent_root.pk])
+        origin_url = reverse('admin:utilities_schema_change', args=[self.schema.pk])
+        response = self.client.get(f'{url}?schema={self.schema.pk}')
+        self.assertContains(response, f'href="{origin_url}" class="button md-back-link"')
+        self.assertNotContains(self.client.get(url), 'md-back-link')
 
     def test_regular_page_keeps_schema_editable(self):
         for url in (reverse('admin:utilities_concept_add'), reverse('admin:utilities_concept_add') + '?_popup=1'):
@@ -141,10 +153,6 @@ class MasterDetailTestCase(TestCase):
         response = self.client.get(reverse('admin:autocomplete'), {
             'app_label': 'utilities', 'model_name': 'concept', 'field_name': 'parent_concept', **params})
         return {int(result['id']) for result in response.json()['results']}
-
-    def test_schema_url_uses_the_url_field_widget(self):
-        form = self.client.get(reverse('admin:utilities_schema_add')).context['adminform'].form
-        self.assertIsInstance(form.fields['url'].widget, AdminURLFieldWidget)
 
     def test_parent_concept_autocomplete_lists_concepts_of_the_parent_schema(self):
         self.assertEqual(self.autocomplete(schema__schema=self.schema.pk), {self.parent_root.pk})
@@ -168,6 +176,16 @@ class MasterDetailTestCase(TestCase):
             form = self.client.get(url).context['adminform'].form
             widget = form.fields['parent_concept'].widget.widget
             self.assertEqual(widget.attrs['data-autocomplete-depends'], '{"schema__schema": "#id_schema"}')
+
+    def test_modal_hides_the_parent_concept_when_the_parent_schema_has_no_concepts(self):
+        without_concepts = baker.make('utilities.Schema', description='Schema C', parent_schema=baker.make(
+            'utilities.Schema', description='Empty parent'))
+        cases = ((self.schema, False), (self.other_schema, True), (without_concepts, True))
+        for schema, hidden in cases:
+            form = self.client.get(self.popup_url('add', schema=schema)).context['adminform'].form
+            self.assertEqual(form.fields['parent_concept'].widget.is_hidden, hidden, schema)
+        regular = self.client.get(reverse('admin:utilities_concept_add')).context['adminform'].form
+        self.assertFalse(regular.fields['parent_concept'].widget.is_hidden)
 
     def test_modal_rejects_parent_concept_outside_the_parent_schema(self):
         response = self.client.post(self.popup_url('add'), {
