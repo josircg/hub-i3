@@ -190,7 +190,10 @@ classificá-lo melhor.
    respondem 400.
 5. `POST /api/resources/` e `POST /api/training_resources/` DEVEM criar o recurso para o usuário autenticado e responder
    201, com o usuário como criador. O recurso nasce sem aprovação (`approved=None`), salvo criador `is_staff`.
-6. **(observação)** Na criação e na atualização o usuário comum consegue gravar `featured`.
+6. SOMENTE o `is_staff` PODE gravar `featured` na criação e na atualização pela API. Para qualquer outro usuário o valor é
+   ignorado, sem erro (como já ocorre com `approved`): o recurso é criado ou atualizado normalmente, o destaque não muda e o
+   criador não consegue tirar um destaque dado pelo staff. Sem o `request` no contexto do serializer o valor também é ignorado.
+   **(observação)** Um `PATCH` sem `keywords` responde 500 (`KeyError`), mesmo sendo atualização parcial.
 7. `GET /api/resources/theme/` e `GET /api/resources/category/` DEVEM listar temas e categorias, abertos a todos.
    Qualquer método que altera dados (`POST`, `PUT`, `PATCH` e `DELETE`) DEVE exigir `is_staff`.
 8. `PUT /api/resources/<pk>/hidden` e `/api/training_resources/<pk>/hidden` DEVEM ocultar ou desocultar (só `is_staff`).

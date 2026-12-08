@@ -1,7 +1,7 @@
 # Plano de Implementação — App `resources`
 
 Esta spec documenta o comportamento atual. As tarefas abaixo são o **backlog das observações** de `design.md`, em
-ordem de prioridade. Concluídas: 1, 2, 3, 4, 5, 6 e 11 (a página `curated` foi removida). As demais não foram iniciadas.
+ordem de prioridade. Concluídas: 1, 2, 3, 4, 5, 6, 7 e 11 (a página `curated` foi removida). As demais não foram iniciadas.
 
 - [x] 0. Documentar o app (requisitos e design)
   - `requirements.md` e `design.md` criados a partir do código; a maioria das observações foi verificada por execução
@@ -29,8 +29,9 @@ ordem de prioridade. Concluídas: 1, 2, 3, 4, 5, 6 e 11 (a página `curated` foi
 - [x] 6. Restringir `approvedCheck` a `is_staff` (O4)
   - Concluído: nas duas listas da API; valor desconhecido também cai em "somente aprovados"
   - _Requisitos: 12.2_
-- [ ] 7. Impedir `featured` na criação e na atualização por usuário comum (O5)
-  - O campo `own` foi removido do model e da API, então só resta `featured`
+- [x] 7. Impedir `featured` na criação e na atualização por usuário comum (O5)
+  - Concluído: `StaffOnlyFeaturedMixin` nos dois serializers; o valor de quem não é `is_staff` é ignorado
+  - _Requisitos: 12.6_
   - Tornar os campos somente leitura para quem não é `is_staff`
   - _Requisitos: 12.6_
 
@@ -58,6 +59,9 @@ ordem de prioridade. Concluídas: 1, 2, 3, 4, 5, 6 e 11 (a página `curated` foi
   - _Requisitos: 12_
 - [ ] 18. Avaliar o e-mail de reprovação (O21)
   - _Requisitos: 4.2_
+- [ ] 25. Corrigir o `PATCH` sem `keywords`, que dá 500 (O29)
+  - Em `update_keywords`, só converter `keywords` quando o campo vier na requisição, nos dois serializers
+  - _Requisitos: 12.6_
 
 ## Prioridade baixa
 - [ ] 19. Remover o carregamento de usuários e cooperadores no detalhe, se o formulário não for usado (O18)

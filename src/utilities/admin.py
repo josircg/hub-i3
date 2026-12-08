@@ -404,7 +404,7 @@ class ConceptAdmin(admin.ModelAdmin):
     list_display = ('concept', 'schema', 'parent_concept', 'active')
     list_filter = ('schema', 'active')
     list_select_related = ('schema', 'parent_concept')
-    search_fields = ('concept', 'description')
+    search_fields = ('concept', 'description', 'parent_concept__concept')
     inlines = (TranslationInline,)
     autocomplete_fields = ('schema', 'parent_concept')
     # Lookups the parent concept autocomplete accepts in the query string (never apply other keys).

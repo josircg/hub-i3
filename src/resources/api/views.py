@@ -93,7 +93,7 @@ class ResourceList(APIView):
         return Response(serializer.data)
 
     def post(self, request, format=None):
-        serializer = ResourceSerializerCreateUpdate(data=request.data)
+        serializer = ResourceSerializerCreateUpdate(data=request.data, context={'request': request})
         if serializer.is_valid():
             serializer.save(request)
             serializerReturn = ResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
@@ -131,7 +131,7 @@ class ResourceDetail(APIView):
     def put(self, request, pk, format=None):
         resource = self.get_object(pk)
         if request.user == resource.creator or request.user.is_staff or request.user.id in getCooperators(pk):
-            serializer = ResourceSerializerCreateUpdate(resource, data=request.data)
+            serializer = ResourceSerializerCreateUpdate(resource, data=request.data, context={'request': request})
             if serializer.is_valid():
                 serializer.update(resource, serializer.validated_data, request.data)
                 serializerReturn = ResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
@@ -144,7 +144,9 @@ class ResourceDetail(APIView):
     def patch(self, request, pk, format=None):
         resource = self.get_object(pk)
         if request.user == resource.creator or request.user.is_staff or request.user.id in getCooperators(pk):
-            serializer = ResourceSerializerCreateUpdate(resource, data=request.data, partial=True)
+            serializer = ResourceSerializerCreateUpdate(
+                resource, data=request.data, partial=True, context={'request': request}
+            )
             if serializer.is_valid():
                 serializer.update(resource, serializer.validated_data, request.data)
                 serializerReturn = ResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
@@ -209,7 +211,7 @@ class TrainingResourceList(APIView):
         return Response(serializer.data)
 
     def post(self, request, format=None):
-        serializer = TrainingResourceSerializerCreateUpdate(data=request.data)
+        serializer = TrainingResourceSerializerCreateUpdate(data=request.data, context={'request': request})
         if serializer.is_valid():
             serializer.save(request)
             serializerReturn = TrainingResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
@@ -239,7 +241,9 @@ class TrainingResourceDetail(APIView):
     def put(self, request, pk, format=None):
         resource = self.get_object(pk)
         if request.user == resource.creator or request.user.is_staff or request.user.id in getCooperators(pk):
-            serializer = TrainingResourceSerializerCreateUpdate(resource, data=request.data)
+            serializer = TrainingResourceSerializerCreateUpdate(
+                resource, data=request.data, context={'request': request}
+            )
             if serializer.is_valid():
                 serializer.update(resource, serializer.validated_data, request.data)
                 serializerReturn = TrainingResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
@@ -252,7 +256,9 @@ class TrainingResourceDetail(APIView):
     def patch(self, request, pk, format=None):
         resource = self.get_object(pk)
         if request.user == resource.creator or request.user.is_staff or request.user.id in getCooperators(pk):
-            serializer = TrainingResourceSerializerCreateUpdate(resource, data=request.data, partial=True)
+            serializer = TrainingResourceSerializerCreateUpdate(
+                resource, data=request.data, partial=True, context={'request': request}
+            )
             if serializer.is_valid():
                 serializer.update(resource, serializer.validated_data, request.data)
                 serializerReturn = TrainingResourceSerializer(Resource.objects.get(pk=serializer.data.get('id')),
