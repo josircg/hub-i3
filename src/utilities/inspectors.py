@@ -3,6 +3,18 @@ from drf_spectacular.generators import SchemaGenerator as SG
 HTTP_METHODS = {'get', 'post', 'put', 'patch', 'delete', 'options', 'head'}
 
 
+def keep_get_endpoints_only(endpoints):
+    """Drop non-GET endpoints before drf-spectacular inspects them.
+
+    The API docs only describe GET operations. Filtering early avoids warnings from
+    third-party views that are only reachable through other methods (e.g. djoser token logout).
+
+    :param endpoints: list of ``(path, path_regex, method, callback)`` tuples
+    :return: the tuples whose method is GET
+    """
+    return [endpoint for endpoint in endpoints if endpoint[2].upper() == 'GET']
+
+
 class SchemaGenerator(SG):
 
     def parse(self, request, public):

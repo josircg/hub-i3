@@ -22,7 +22,7 @@ a "cola": settings, urls raiz, views da home, dashboard do admin e utilitários.
   `home` agrega conteúdo de quase todos os apps.
 - `dashboard.py` — dashboards customizados do `django-admin-tools`.
 - `cron.py` — cron jobs (`django_cron`).
-- `context_processors.py`, `logger.py`, `oidc_provider_settings.py`,
+- `context_processors.py`, `logger.py`,
   `sitemaps.py`, `utils.py`, `visao.py` (integração "Visão"/geoserver IBICT,
   usada por `projects`), `wsgi.py`.
 
@@ -145,8 +145,7 @@ Além desses, há o módulo **`formats`**.
   `moderation_quality_criteria`, `translations/`, `development/`, `about/`,
   `setlanguage/`, `home_autocomplete/`.
 - Integrações na raiz: `admin/`, `admin_tools/`, `select2/`, `captcha/`,
-  `ckeditor/`, `o/` (oauth2), `openid/`
-  (oidc), `api-auth/`, `api/auth/` (djoser + authtoken), `schema/`, `swagger/`, `redoc/`
+  `ckeditor/`, `api-auth/`, `api/auth/` (djoser + authtoken), `schema/`, `swagger/`, `redoc/`
   (drf-spectacular, login-only), `i18n/`, `sitemap.xml`, `robots.txt`, páginas de erro
   (`500/`, `403/`, `coming_soon/`).
 
