@@ -1,3 +1,8 @@
+---
+inclusion: fileMatch
+fileMatchPattern: ["src/templates/**/*.html", "src/static/**/*.css", "src/static/**/*.js"]
+---
+
 # Design System — Hub I3
 
 Este documento define as diretrizes visuais, de UX e de componentes que devem ser seguidas ao gerar ou modificar **telas, templates HTML, CSS, JavaScript e qualquer elemento de UI/UX** na plataforma Hub I3 (HUB 3I).

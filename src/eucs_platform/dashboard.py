@@ -100,12 +100,16 @@ class CustomIndexDashboard(Dashboard):
             modules.ModelList(_('Utilities'), models=('utilities.models.Keyword',))
         )
 
+        administration_links = [
+            {'title': _('Countries'), 'change_url': reverse('country_list')},
+        ]
+        if context['request'].user.is_staff:
+            administration_links.append({'title': _('System update'), 'change_url': reverse('system_update')})
+
         self.children.append(modules.ModelList(
             title=_('Administration'),
             models=('django_cron.*',),
-            extra=[
-                {'title': _('Countries'), 'change_url': reverse('country_list')},
-            ]
+            extra=administration_links
         ))
         # append a link list module for "quick links"
         self.children.append(modules.LinkList(

@@ -55,6 +55,8 @@ Os settings ficam em `../../src/eucs_platform/settings`:
 - `production.py` — herda de `base`, template cacheado, Argon2 como password
   hasher, logging em arquivo, e estende `CRON_CLASSES` com
   `SendNewsLetterCronJob` e `SendNotConfirmedUsersCronJob`.
+- `CRON_CLASSES` (base): `projects.cron.UpdateVisaoCronJob`,
+  `utilities.cron.CleanExpiredCaptchaCronJob` e `utilities.cron.ClearSessions`.
 - `local.env` — variáveis de ambiente (SECRET_KEY, banco, SMTP, chaves de API,
   `VISAO_*`). **NÃO é versionado** (git-ignored); há `local.sample.env` /
   `local.sample.reference.env` de referência.
@@ -77,6 +79,36 @@ cd src
 python manage.py check
 ```
 
+### Comandos do dia a dia
+
+Com `uv` (a partir da raiz, e depois `cd src`):
+
+```
+uv sync                              # cria .venv e instala runtime + grupo dev (na raiz do repositório)
+cd src
+
+uv run manage.py runserver           # ATENÇÃO: usa settings.production por padrão (ver "Módulos de settings")
+uv run manage.py migrate
+uv run manage.py check
+uv run manage.py makemigrations --check --dry-run   # detecta drift entre models e migrations
+uv run manage.py runcrons            # executa os CRON_CLASSES (django-cron)
+
+# Testes (test runner do Django) — profiles/tests.py e eucs_platform/tests/
+uv run manage.py test                # toda a suíte
+uv run manage.py test profiles       # um app
+
+# Lint (ruff; config em [tool.ruff] no pyproject.toml — line-length=120)
+uv run ruff check                    # lint (E, W, F, I, PL)
+uv run ruff check --fix              # aplica correções automáticas (inclui ordenação de imports)
+
+# Traduções (LANGUAGE_CODE = pt-br; também en, es)
+./translate.sh                       # makemessages --all, utilities/clean.py e compilemessages (via uv run)
+```
+
+`pre-commit install` ativa o hook do ruff (`.pre-commit-config.yaml`); para commitar pulando o lint: `git commit --no-verify`. Não há `fabfile.py` neste repositório (o `fabric` está no grupo `dev`, mas sem uso). Não há busca Haystack/Whoosh nem fórum django-machina neste projeto — não procure por `rebuild_index` nem `machina_apps/`.
+
+Instalação do banco e das fixtures iniciais: `docs/install-dev.md`.
+
 ### Comandos de verificação (sempre nesta ordem após mudanças)
 
 1. `python manage.py check` — valida configuração e apps.
@@ -89,8 +121,8 @@ python manage.py check
 
 ### Testes
 
-A suíte é mínima — hoje só `profiles/tests.py` tem conteúdo (é o que o CI roda:
-`python manage.py test profiles`). Ao criar testes, use o runner padrão do
+A suíte é mínima — `profiles/tests.py` (é o que o CI roda:
+`python manage.py test profiles`) e `eucs_platform/tests/test_views.py` (tela de deploy). Ao criar testes, use o runner padrão do
 Django (`python manage.py test <app>`).
 
 ### Traduções
@@ -120,6 +152,12 @@ dependem dos binários do `gettext` do SO (`msgfmt`, `msguniq`, `xgettext`), que
 # Debian/Ubuntu:
 sudo apt-get update && sudo apt-get install -y gettext
 ```
+
+**Deploy em produção:** use o `deploy.sh` da raiz (confirma o migrate, `git pull`,
+`uv sync --group prod --locked`, `migrate`, `compilemessages`, `collectstatic` e reinicia o
+serviço, detectando systemd × supervisor). Roda por SSH como `webapp` ou pela tela
+`/system_update/` (staff). Passo a passo em `docs/deploy.md`. O app é WSGI
+(`eucs_platform/wsgi.py`): não usar workers ASGI.
 
 **Dev vs. deploy:** os `.mo` são **git-ignored** (`*.mo` no `../../.gitignore`),
 então precisam ser gerados onde a app roda.
@@ -192,19 +230,7 @@ urls, views raiz, dashboard do admin).
 
 ## Remote git
 
-- Repositório: `github.com/josircg/hub-i3` (remote `origin`).
-- **`main`**: branch de produção e padrão.
-- **`develop`**: branch de integração. Recebe merge direto das branches `release_NNN`,
-  **sem PR**.
-- **Novas branches partem da `main`** e o nome **deve ser `release_NNN`** (`NNN` é o número
-  usado como prefixo dos commits, ex.: `27: ...`):
-
-  ```
-  git fetch origin
-  git switch -c release_NNN origin/main
-  ```
-
-- A **PR é aberta para a `main`** só depois que o usuário validar a feature.
+Branches, PRs, migrations e commits: ver `#git-workflow`.
 
 ## Fluxo de trabalho com specs
 

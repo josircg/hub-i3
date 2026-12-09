@@ -1,0 +1,59 @@
+{% extends 'admin/base_site.html' %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+&rsaquo; {% trans 'System update' %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>
+    {% blocktrans %}Runs deploy.sh on the server: git pull, dependencies, migrate, compilemessages, collectstatic and service restart. The site may be unavailable for a few seconds at the end.{% endblocktrans %}
+  </p>
+
+  <form method="post" action="{% url 'system_update' %}">
+    {% csrf_token %}
+    <p>
+      <label>
+        <input type="checkbox" name="confirm_migrate" value="1">
+        {% trans 'I confirm that the migrations will be applied to the production database.' %}
+      </label>
+    </p>
+    <input type="submit" id="start-update" class="default" value="{% trans 'Run update' %}"{% if running %} disabled{% endif %}>
+  </form>
+
+  <h2>{% trans 'Log' %}</h2>
+  <p id="update-status">{% if running %}{% trans 'Update in progress...' %}{% endif %}</p>
+  <pre id="update-log" style="max-height: 480px; overflow: auto; padding: 10px; background: #f8f8f8; border: 1px solid #ccc;">{{ log }}</pre>
+</div>
+
+<script>
+  (function () {
+    var logUrl = "{% url 'system_update_log' %}";
+    var button = document.getElementById('start-update');
+    var logBox = document.getElementById('update-log');
+    var status = document.getElementById('update-status');
+    var finishedText = "{% trans 'Update finished.' %}";
+    var runningText = "{% trans 'Update in progress...' %}";
+
+    function refresh() {
+      fetch(logUrl, {credentials: 'same-origin'})
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          logBox.textContent = data.log;
+          logBox.scrollTop = logBox.scrollHeight;
+          button.disabled = data.running;
+          status.textContent = data.running ? runningText : (data.log ? finishedText : '');
+          if (data.running) { setTimeout(refresh, 3000); }
+        })
+        // The service restarts at the end of the deploy: keep trying until it answers again.
+        .catch(function () { setTimeout(refresh, 3000); });
+    }
+
+    {% if running %}refresh();{% endif %}
+  })();
+</script>
+{% endblock %}

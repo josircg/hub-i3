@@ -20,7 +20,8 @@ a "cola": settings, urls raiz, views da home, dashboard do admin e utilitários.
   documentação da API (drf-spectacular) e o admin com título "Cívis Administração".
 - `views.py` — views da home e páginas institucionais (function-based). A
   `home` agrega conteúdo de quase todos os apps.
-- `dashboard.py` — dashboards customizados do `django-admin-tools`.
+- `dashboard.py` — dashboards customizados do `django-admin-tools` (inclui o link
+  "Atualização do sistema", só para staff).
 - `cron.py` — cron jobs (`django_cron`).
 - `context_processors.py`, `logger.py`,
   `sitemaps.py`, `utils.py`, `visao.py` (integração "Visão"/geoserver IBICT,
@@ -143,7 +144,8 @@ Além desses, há o módulo **`formats`**.
 - Views raiz: `home` (`/`), `all/`, `country_list/`, `imprint/`,
   `terms/`, `privacy/`, `guide/`, `moderation/`, `criteria/`,
   `moderation_quality_criteria`, `translations/`, `development/`, `about/`,
-  `setlanguage/`, `home_autocomplete/`.
+  `setlanguage/`, `home_autocomplete/`, `system_update/` (+ `system_update/log/`;
+  só staff; dispara o `deploy.sh` em segundo plano e mostra o log).
 - Integrações na raiz: `admin/`, `admin_tools/`, `select2/`, `captcha/`,
   `ckeditor/`, `api-auth/`, `api/auth/` (djoser + authtoken), `schema/`, `swagger/`, `redoc/`
   (drf-spectacular, login-only), `i18n/`, `sitemap.xml`, `robots.txt`, páginas de erro
@@ -178,4 +180,6 @@ Além desses, há o módulo **`formats`**.
 - `templatetags/`: utilities, projects, blog, organisations, dossiers.
 - `fixtures/`: projects (`topics`, `status`), resources (`categories`,
   `themes`, `audiences`).
-- Testes: só `profiles/tests.py` (rodado pelo CI).
+- Testes: `profiles/tests.py` (rodado pelo CI) e `eucs_platform/tests/test_views.py`
+  (tela de deploy).
+- Deploy: `deploy.sh` na raiz (manual ou pela tela do site); ver `docs/deploy.md`.

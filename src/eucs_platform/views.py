@@ -1,13 +1,19 @@
+import os
+import subprocess
+import time
+
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.admin.views.main import SEARCH_VAR
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import translation
 from django.utils.safestring import mark_safe
 from django.utils.translation import check_for_language, get_language
+from django.utils.translation import gettext as _
 from django.views.i18n import LANGUAGE_QUERY_PARAMETER
 from django.views.i18n import set_language as sl
 from django_countries import countries
@@ -23,6 +29,13 @@ from resources.models import BookmarkedResources, Resource
 from utilities.models import SearchIndex
 
 from . import set_language_preference
+
+DEPLOY_ROOT = settings.BASE_DIR.parent
+DEPLOY_SCRIPT = DEPLOY_ROOT / 'deploy.sh'
+DEPLOY_LOG = DEPLOY_ROOT / 'logs' / 'deploy.log'
+DEPLOY_LOCK = DEPLOY_ROOT / 'logs' / 'deploy.lock'
+DEPLOY_LOCK_MAX_AGE = 30 * 60  # seconds; an older lock is considered stale
+DEPLOY_LOG_TAIL = 20000  # characters returned to the page
 
 
 def home(request):
@@ -247,3 +260,74 @@ def set_language(request):
             profile.save()
 
     return response
+
+
+def _deploy_running():
+    """Return True if a deploy started from the site is still in progress."""
+    try:
+        age = time.time() - DEPLOY_LOCK.stat().st_mtime
+    except FileNotFoundError:
+        return False
+    return age < DEPLOY_LOCK_MAX_AGE
+
+
+def _deploy_log_tail():
+    """Return the last characters of the deploy log, or an empty string if there is none."""
+    try:
+        return DEPLOY_LOG.read_text(encoding='utf-8', errors='replace')[-DEPLOY_LOG_TAIL:]
+    except FileNotFoundError:
+        return ''
+
+
+def _start_deploy():
+    """Start ``deploy.sh`` in the background, logging to ``logs/deploy.log``.
+
+    The script runs detached because the deploy can take longer than the gunicorn worker timeout.
+    The lock file exists while it runs and is removed by the wrapper shell when it ends.
+
+    :return: False if another deploy is already running, True otherwise
+    """
+    if _deploy_running():
+        return False
+    DEPLOY_LOCK.unlink(missing_ok=True)  # stale lock
+    try:
+        lock_fd = os.open(DEPLOY_LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return False
+    os.close(lock_fd)
+    try:
+        with open(DEPLOY_LOG, 'w', encoding='utf-8') as log:
+            subprocess.Popen(
+                ['bash', '-c', 'bash "$1"; code=$?; rm -f "$2"; exit $code', 'deploy', str(DEPLOY_SCRIPT),
+                 str(DEPLOY_LOCK)],
+                cwd=DEPLOY_ROOT, env={**os.environ, 'ASSUME_YES': '1'}, stdin=subprocess.DEVNULL, stdout=log,
+                stderr=subprocess.STDOUT, start_new_session=True)
+    except OSError:
+        DEPLOY_LOCK.unlink(missing_ok=True)
+        raise
+    return True
+
+
+@staff_member_required(login_url='/login')
+def system_update(request):
+    """Admin-style page to run ``deploy.sh`` and follow its log; the POST requires the migrate confirmation."""
+    if request.method == 'POST':
+        if not request.POST.get('confirm_migrate'):
+            messages.error(request, _('Confirm that the migrations will be applied to start the update.'))
+        elif _start_deploy():
+            messages.success(request, _('Update started. Follow the log below.'))
+        else:
+            messages.warning(request, _('There is already an update in progress.'))
+        return redirect('system_update')
+
+    return render(request, 'system_update.html', {
+        'title': _('System update'),
+        'running': _deploy_running(),
+        'log': _deploy_log_tail(),
+    })
+
+
+@staff_member_required(login_url='/login')
+def system_update_log(request):
+    """Return the deploy log tail and whether the deploy is still running, as JSON."""
+    return JsonResponse({'running': _deploy_running(), 'log': _deploy_log_tail()})
