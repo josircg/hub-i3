@@ -56,7 +56,7 @@ O script pergunta se deve aplicar o `migrate`; responda `y` (ou `s`). Para não 
 Observações:
 
 - O deploy roda em segundo plano (o gunicorn encerraria uma requisição longa) e só um deploy por vez é aceito.
-- O log da última execução fica em `logs/deploy.log`.
+- O log da última execução fica em `logs/deploy.log` e continua visível ao recarregar a página, com a data da execução no título.
 - Por usar `sudo`, a tela pressupõe que o processo do gunicorn (usuário `webapp`) pode executar
   `sudo -n systemctl restart hub_i3` quando a instalação é com systemd. Se isso falhar, use o deploy manual.
 
