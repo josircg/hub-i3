@@ -6,7 +6,7 @@ from django.apps import apps as django_apps
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.search import SearchQuery
 from django.db import ProgrammingError
-from django.db.models import CharField, F, IntegerField, OuterRef, QuerySet, Subquery, UUIDField
+from django.db.models import CharField, F, IntegerField, OuterRef, Prefetch, QuerySet, Subquery, UUIDField
 from django.db.models.functions import Cast, Coalesce
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
@@ -142,3 +142,48 @@ class SearchIndexQuerySet(QuerySet):
             )
 
         return qs
+
+
+class SchemaQuerySet(TranslationBaseQuerySet):
+    """Queryset of schemas, translated by description."""
+    default_field = 'description'
+
+    def for_export(self):
+        """
+        Return the schemas with parent, translations and concepts loaded, each parent before its children.
+
+        Unlike the other queryset methods, it evaluates the query and returns a list: the order depends on the
+        hierarchy, which the database cannot sort without a recursive query.
+        """
+        concept_model = django_apps.get_model('utilities', 'Concept')
+        concepts = concept_model.objects.select_related('parent_concept').prefetch_related('translations')
+        schemas = list(self.select_related('parent_schema').prefetch_related(
+            'translations', Prefetch('concept_set', queryset=concepts)
+        ))
+        by_pk = {schema.pk: schema for schema in schemas}
+        ordered, seen = [], set()
+
+        def visit(schema):
+            if schema.pk in seen:
+                return
+            seen.add(schema.pk)
+            parent = by_pk.get(schema.parent_schema_id)
+            if parent:
+                visit(parent)
+            ordered.append(schema)
+
+        for schema in schemas:
+            visit(schema)
+        return ordered
+
+
+class ConceptQuerySet(TranslationBaseQuerySet):
+    """Queryset of concepts, translated by concept text."""
+    default_field = 'concept'
+
+    def of_parent_schema_of(self, schema_id):
+        """Return the concepts of the parent schema of a schema (none if it has no parent schema).
+
+        :param schema_id: id of the child schema
+        """
+        return self.filter(schema__schema=schema_id)

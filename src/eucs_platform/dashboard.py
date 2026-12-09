@@ -72,8 +72,13 @@ class CustomIndexDashboard(Dashboard):
         ]
 
         self.children += [
-            modules.ModelList(_('Classification'), models=('utilities.models.Schema',
-                                                           'utilities.models.Concept',)),
+            modules.ModelList(
+                _('Classification'),
+                models=('utilities.models.Schema', 'utilities.models.Concept',),
+                extra=[
+                    {'title': _('Import schemas'), 'change_url': reverse(f'{site_name}:utilities_schema_import')},
+                ]
+            ),
         ]
 
         self.children.append(modules.AppList(

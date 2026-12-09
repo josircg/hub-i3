@@ -1,0 +1,14 @@
+{% extends "admin/delete_confirmation.html" %}
+{% load i18n %}
+
+{# The blocked pages have no button in Django. When the delete comes from a Schema, offer a way back to it. #}
+
+{% block delete_forbidden %}
+  {{ block.super }}
+  {% if origin_url %}<a href="{{ origin_url }}" class="button md-back-link">{% translate 'No, take me back' %}</a>{% endif %}
+{% endblock %}
+
+{% block delete_protected %}
+  {{ block.super }}
+  {% if origin_url %}<a href="{{ origin_url }}" class="button md-back-link">{% translate 'No, take me back' %}</a>{% endif %}
+{% endblock %}

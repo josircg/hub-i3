@@ -2,11 +2,14 @@ from html import unescape
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import models
 from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 
-from .managers import SearchIndexQuerySet, TranslationBaseQuerySet
+from .file import uuid_image_upload_to
+from .managers import ConceptQuerySet, SchemaQuerySet, SearchIndexQuerySet
 
 
 class Translation(models.Model):
@@ -114,8 +117,8 @@ def delete_searchindex(searchindex_type, object_id):
     return SearchIndex.objects.filter(type__type=searchindex_type, object_id=object_id).delete()
 
 
-# Keywords are terms created without a controlled vocabulary
 class Keyword(models.Model):
+    """Term created without a controlled vocabulary."""
     keyword = models.TextField(unique=True)
     enabled = models.BooleanField(default=True)
 
@@ -138,15 +141,11 @@ class Keyword(models.Model):
         return super().validate_unique(exclude)
 
 
-# Schemas are foundational cognitive frameworks that aid in organizing and understanding concepts.
-class SchemaQuerySet(TranslationBaseQuerySet):
-    default_field = 'description'
-
-
 class Schema(AbstractTranslatedModel):
-    description = models.TextField(_('Description'))
+    """Foundational cognitive framework that aids in organizing and understanding concepts."""
+    description = models.TextField(_('Description'), unique=True)
     reference = models.TextField(_('Reference'))
-    url = models.TextField(blank=True, null=True)
+    url = models.TextField(blank=True, null=True, validators=[URLValidator()])
     external_code = models.CharField(_('External Code'), max_length=20, blank=True, null=True)
     parent_schema = models.ForeignKey('Schema', blank=True, null=True, on_delete=models.PROTECT)
     active = models.BooleanField(_('Active'), default=True)
@@ -160,18 +159,14 @@ class Schema(AbstractTranslatedModel):
         ordering = ['description',]
 
 
-class ConceptQuerySet(TranslationBaseQuerySet):
-    default_field = 'concept'
-
-
-# Concepts are terms that categorize objects based on a predefined schema
 class Concept(AbstractTranslatedModel):
+    """Term that categorizes objects based on a predefined schema."""
     schema = models.ForeignKey(Schema, on_delete=models.CASCADE)
     concept = models.TextField(_('Concept'))
     parent_concept = models.ForeignKey('Concept', related_name='children', on_delete=models.PROTECT,
                                        blank=True, null=True, verbose_name=_('Parent Concept'))
     description = models.TextField(_('Description'))
-    image = models.ImageField(_('Image'), upload_to='images/', blank=True, null=True)
+    image = models.ImageField(_('Image'), upload_to=uuid_image_upload_to, blank=True, null=True)
     active = models.BooleanField(_('Active'), default=True)
 
     str_field = 'concept'
@@ -182,3 +177,19 @@ class Concept(AbstractTranslatedModel):
         verbose_name = _('Concept')
         verbose_name_plural = _('Concepts')
         ordering = ('concept', )
+
+    def clean(self):
+        """Validate that the parent concept belongs to the parent schema of the concept schema.
+
+        :raises ValidationError: if the parent concept is not a concept of the parent schema
+        """
+        super().clean()
+        if not (self.schema_id and self.parent_concept_id):
+            return
+
+        allowed = Concept.objects.of_parent_schema_of(self.schema_id).filter(pk=self.parent_concept_id)
+        if not allowed.exists():
+            raise ValidationError(
+                {'parent_concept': _('The parent concept must belong to the parent schema of the concept schema.')}
+            )
+

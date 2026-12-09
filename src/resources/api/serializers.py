@@ -58,7 +58,20 @@ class TrainingResourceSerializer(serializers.ModelSerializer):
                   'category', 'license', 'publisher', 'datePublished', 'theme', 'inLanguage', 'resourceDOI', 'featured']
 
 
-class ResourceSerializerCreateUpdate(serializers.ModelSerializer):
+class StaffOnlyFeaturedMixin:
+    """
+    `featured` is a moderation flag, like `approved`: only staff may set it. For anyone else the value is ignored (the
+    request still succeeds). Without a request in the serializer context, the value is also ignored.
+    """
+
+    def validate(self, data):
+        request = self.context.get('request')
+        if not (request and request.user.is_staff):
+            data.pop('featured', None)
+        return data
+
+
+class ResourceSerializerCreateUpdate(StaffOnlyFeaturedMixin, serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), many=False)
     theme = serializers.PrimaryKeyRelatedField(queryset=Theme.objects.all(), many=True)
     keywords = serializers.CharField(required=False)
@@ -74,7 +87,7 @@ class ResourceSerializerCreateUpdate(serializers.ModelSerializer):
             if data['theme'] == []:
                 raise serializers.ValidationError({'theme': ["This field is required."]})
 
-        return data
+        return super().validate(data)
 
     def update_keywords(self):
         self.validated_data['keywords'] = keywords_list(self.validated_data['keywords'])
@@ -175,7 +188,7 @@ class ResourceSerializerCreateUpdate(serializers.ModelSerializer):
         return instance
 
 
-class TrainingResourceSerializerCreateUpdate(serializers.ModelSerializer):
+class TrainingResourceSerializerCreateUpdate(StaffOnlyFeaturedMixin, serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), many=False)
     theme = serializers.PrimaryKeyRelatedField(queryset=Theme.objects.all(), many=True)
     keywords = serializers.CharField(required=False)
@@ -191,7 +204,7 @@ class TrainingResourceSerializerCreateUpdate(serializers.ModelSerializer):
             if data['theme'] == []:
                 raise serializers.ValidationError({'theme': ["This field is required."]})
 
-        return data
+        return super().validate(data)
 
     def update_keywords(self):
         self.validated_data['keywords'] = keywords_list(self.validated_data['keywords'])
