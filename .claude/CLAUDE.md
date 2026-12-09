@@ -26,7 +26,7 @@ uv run manage.py check
 uv run manage.py makemigrations --check --dry-run   # detecta drift entre models e migrations
 uv run manage.py runcrons            # executa os CRON_CLASSES (django-cron)
 
-# Testes (test runner do Django) — hoje só existe profiles/tests.py
+# Testes (test runner do Django) — profiles/tests.py e eucs_platform/tests/
 uv run manage.py test                # toda a suíte
 uv run manage.py test profiles       # um app
 
@@ -40,7 +40,7 @@ uv run ruff check --fix              # aplica correções automáticas (inclui o
 
 `pre-commit install` ativa o hook do ruff (`.pre-commit-config.yaml`); para commitar pulando o lint: `git commit --no-verify`. Não há `fabfile.py` neste repositório (o `fabric` está no grupo `dev`, mas sem uso). Não há busca Haystack/Whoosh nem fórum django-machina neste projeto — não procure por `rebuild_index` nem `machina_apps/`.
 
-Deploy em produção: gunicorn (`docs/hub_i3.service`, systemd) atrás de nginx (`docs/install-nginx*.md`; também há `docs/supervisor.conf`). O app é WSGI (`eucs_platform/wsgi.py`) — não usar workers ASGI. **Nunca rode `migrate` em banco de produção sem confirmar com o usuário.**
+Deploy em produção: gunicorn (`docs/hub_i3.service`, systemd) atrás de nginx (`docs/install-nginx*.md`; também há `docs/supervisor.conf`). O app é WSGI (`eucs_platform/wsgi.py`) — não usar workers ASGI. O deploy é feito pelo `deploy.sh` (raiz), por SSH ou pela tela `/system_update/` (staff); ver `docs/deploy.md`. **Nunca rode `migrate` em banco de produção sem confirmar com o usuário.**
 
 ## Configuração
 
@@ -110,7 +110,7 @@ def get_visible_projects(language):
 
 - **`managers.py`**: todo `QuerySet`/`Manager` customizado mora aqui (já existe em vários apps), nunca em `models.py`. Em código novo, a lógica de filtro e consulta fica nos QuerySets (ex.: `Project.objects.approved()`); as views chamam métodos do QuerySet e não montam filtros diretamente.
 - **`api/`**: subpackage dedicado quando o app expõe REST. Não misture views HTML e views de API no mesmo `views.py`.
-- **`tests/`**: pasta com `__init__.py` e um arquivo por módulo testado (`test_models.py`, `test_views.py`, `test_managers.py`). Hoje só existe `profiles/tests.py`; código novo segue a convenção.
+- **`tests/`**: pasta com `__init__.py` e um arquivo por módulo testado (`test_models.py`, `test_views.py`, `test_managers.py`). Existem `profiles/tests.py` e `eucs_platform/tests/`; código novo segue a convenção.
 - **`apps.py`**: o settings já define `DEFAULT_AUTO_FIELD = "django.db.models.AutoField"`, então não declare `default_auto_field` no `AppConfig` de app novo. `dossiers/apps.py` e `pages/apps.py` usam `BigAutoField` por legado: não os altere.
 - Não crie camadas extras (`services.py`, `selectors.py`) sem pedido explícito.
 

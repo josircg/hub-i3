@@ -89,8 +89,8 @@ python manage.py check
 
 ### Testes
 
-A suíte é mínima — hoje só `profiles/tests.py` tem conteúdo (é o que o CI roda:
-`python manage.py test profiles`). Ao criar testes, use o runner padrão do
+A suíte é mínima — `profiles/tests.py` (é o que o CI roda:
+`python manage.py test profiles`) e `eucs_platform/tests/test_views.py` (tela de deploy). Ao criar testes, use o runner padrão do
 Django (`python manage.py test <app>`).
 
 ### Traduções
@@ -120,6 +120,11 @@ dependem dos binários do `gettext` do SO (`msgfmt`, `msguniq`, `xgettext`), que
 # Debian/Ubuntu:
 sudo apt-get update && sudo apt-get install -y gettext
 ```
+
+**Deploy em produção:** use o `deploy.sh` da raiz (confirma o migrate, `git pull`,
+`uv sync --group prod --locked`, `migrate`, `compilemessages`, `collectstatic` e reinicia o
+serviço, detectando systemd × supervisor). Roda por SSH como `webapp` ou pela tela
+`/system_update/` (staff). Passo a passo em `docs/deploy.md`.
 
 **Dev vs. deploy:** os `.mo` são **git-ignored** (`*.mo` no `../../.gitignore`),
 então precisam ser gerados onde a app roda.

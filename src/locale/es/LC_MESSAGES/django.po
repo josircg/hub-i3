@@ -2957,6 +2957,36 @@ msgstr "Inicio"
 msgid "Country List"
 msgstr "Lista de países"
 
+msgid "System update"
+msgstr "Actualización del sistema"
+
+msgid "Confirm that the migrations will be applied to start the update."
+msgstr "Confirme que las migraciones se aplicarán para iniciar la actualización."
+
+msgid "Update started. Follow the log below."
+msgstr "Actualización iniciada. Siga el registro a continuación."
+
+msgid "There is already an update in progress."
+msgstr "Ya hay una actualización en curso."
+
+msgid "Runs deploy.sh on the server: git pull, dependencies, migrate, compilemessages, collectstatic and service restart. The site may be unavailable for a few seconds at the end."
+msgstr "Ejecuta deploy.sh en el servidor: git pull, dependencias, migrate, compilemessages, collectstatic y reinicio del servicio. El sitio puede quedar no disponible por unos segundos al final."
+
+msgid "I confirm that the migrations will be applied to the production database."
+msgstr "Confirmo que las migraciones se aplicarán a la base de datos de producción."
+
+msgid "Run update"
+msgstr "Ejecutar actualización"
+
+msgid "Log"
+msgstr "Registro"
+
+msgid "Update in progress..."
+msgstr "Actualización en curso..."
+
+msgid "Update finished."
+msgstr "Actualización finalizada."
+
 msgid "Country Code"
 msgstr "Código de país"
 

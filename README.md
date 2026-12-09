@@ -10,6 +10,7 @@ O sistema agrega diferentes tipos de conteúdo associados à política públicas
 
 * Instalação para desenvolvedores: [Link](docs/install-dev.md)
 * Instalação em um servidor de produção com NGINX e Gunicorn [Link](docs/install-nginx-en.md)
+* Deploy/atualização em produção (script e tela do site): [Link](docs/deploy.md)
 
 # Como contribuir
 
