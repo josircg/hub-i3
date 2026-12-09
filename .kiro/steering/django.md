@@ -55,6 +55,8 @@ Os settings ficam em `../../src/eucs_platform/settings`:
 - `production.py` — herda de `base`, template cacheado, Argon2 como password
   hasher, logging em arquivo, e estende `CRON_CLASSES` com
   `SendNewsLetterCronJob` e `SendNotConfirmedUsersCronJob`.
+- `CRON_CLASSES` (base): `projects.cron.UpdateVisaoCronJob`,
+  `utilities.cron.CleanExpiredCaptchaCronJob` e `utilities.cron.ClearSessions`.
 - `local.env` — variáveis de ambiente (SECRET_KEY, banco, SMTP, chaves de API,
   `VISAO_*`). **NÃO é versionado** (git-ignored); há `local.sample.env` /
   `local.sample.reference.env` de referência.

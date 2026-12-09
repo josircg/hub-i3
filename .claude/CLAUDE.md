@@ -1,20 +1,38 @@
-# CLAUDE.md
+# Hub I3
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guia do Claude Code para este repositório. O contexto de produto, estrutura e
+stack vem da pasta `.kiro/` (usada também pelo Kiro), importada abaixo: **não
+duplique aqui o que já está em `.kiro/`**; edite os arquivos de lá. Este arquivo
+traz o que é específico do Claude Code: comandos, configuração, padrões de código
+e regras de git.
 
-## Visão geral
+Todo o código vive em `src/`: **rode os comandos a partir de `src/`**. **Rebranding em
+andamento:** não renomeie `eucs_platform` nem identificadores herdados (ver
+`REBRANDING_NOTES.md`).
 
-**Hub I3 (HUB 3I)** é uma plataforma web (Django) do IBICT que agrega conteúdo associado a políticas públicas — organizações, projetos, plataformas, recursos (incluindo recursos de treinamento), eventos, notícias (blog) e dossiês — com moderação editorial, tradução de conteúdo de domínio, mapas georreferenciados, boletins/newsletters e API REST. Ver `README.md`.
+## Contexto do projeto (steering)
 
-É um fork da [CÍVIS](https://civis.ibict.br/), que por sua vez é fork da [EU-Citizen.Science platform](https://eu-citizen.science/). **Rebranding em andamento:** o nome do pacote Django (`eucs_platform`) e identificadores de configuração foram preservados por compatibilidade; ainda podem aparecer textos, artes e e-mails antigos (ver `REBRANDING_NOTES.md`). `SITE_NAME` é `'HUB 3I'`. Não renomeie `eucs_platform` nem identificadores herdados.
+@../.kiro/steering/product.md
+@../.kiro/steering/structure.md
+@../.kiro/steering/django.md
+@../.kiro/steering/django-spec-template.md
 
-O projeto Django (`eucs_platform`) e todos os apps vivem em `src/`. **Rode os comandos a partir de `src/`.**
+> Os cabeçalhos `inclusion:` (front-matter) e a sintaxe `#[[file:...]]` dos
+> arquivos de steering são recursos do Kiro. O Claude Code os ignora; trate os
+> arquivos acima como sempre carregados.
 
-Contexto adicional de produto e estrutura (mapa dos apps, models, rotas) está em `.kiro/steering/` (`product.md`, `structure.md`, `django.md`). Consulte antes de ler o código em detalhe.
+## Specs
+
+- As specs ficam em `.kiro/specs/<feature>/` (`requirements.md`, `design.md`,
+  `tasks.md`). Não crie specs em outro lugar.
+- Para features não-triviais, siga o template `django-spec-template.md`.
+- Antes de implementar uma feature com spec, leia os três arquivos dela.
+- Ao concluir uma tarefa, marque-a em `tasks.md` com `- [x]`. Não altere a
+  estrutura dos arquivos.
 
 ## Comandos
 
-O ambiente é gerenciado com **uv** (`pyproject.toml` + `uv.lock`; Python 3.14; venv em `.venv` na raiz do repositório; Django 5.2 LTS, faixa `>=5.2,<5.3`; driver PostgreSQL `psycopg` 3).
+Stack, ambiente (uv) e dependências: ver `django.md`.
 
 ```bash
 uv sync                              # cria .venv e instala runtime + grupo dev (na raiz do repositório)
@@ -40,27 +58,12 @@ uv run ruff check --fix              # aplica correções automáticas (inclui o
 
 `pre-commit install` ativa o hook do ruff (`.pre-commit-config.yaml`); para commitar pulando o lint: `git commit --no-verify`. Não há `fabfile.py` neste repositório (o `fabric` está no grupo `dev`, mas sem uso). Não há busca Haystack/Whoosh nem fórum django-machina neste projeto — não procure por `rebuild_index` nem `machina_apps/`.
 
-Deploy em produção: gunicorn (`docs/hub_i3.service`, systemd) atrás de nginx (`docs/install-nginx*.md`; também há `docs/supervisor.conf`). O app é WSGI (`eucs_platform/wsgi.py`) — não usar workers ASGI. O deploy é feito pelo `deploy.sh` (raiz), por SSH ou pela tela `/system_update/` (staff); ver `docs/deploy.md`. **Nunca rode `migrate` em banco de produção sem confirmar com o usuário.**
+Deploy: ver `django.md` e `docs/deploy.md`. O app é WSGI (`eucs_platform/wsgi.py`) — não usar workers ASGI.
 
 ## Configuração
 
-- Settings em `src/eucs_platform/settings/`: `base.py` (comum) é estendido por `production.py`. O `development.py` é um arquivo **customizado, local e não versionado** (está no `.gitignore`), criado pelo desenvolvedor: **se existir, use-o** em todo comando `manage.py` (`check`, `makemigrations`, `spectacular`, `runserver`…) com `DJANGO_SETTINGS_MODULE=eucs_platform.settings.development`. Sem ele, `manage.py` e `wsgi.py` usam `production` por padrão.
-- Configuração sensível (banco, e-mail, chaves, credenciais `VISAO_*`, `FEATURED_MGT`) vem de variáveis de ambiente lidas por `django-environ` a partir de `eucs_platform/settings/local.env`. Copie de `local.sample.reference.env` e edite. **Esse arquivo não é versionado**, e não é relido a quente: alterações exigem reiniciar o servidor.
-- Banco: **PostgreSQL + PostGIS** (engine `django.contrib.gis.db.backends.postgis`); requer GDAL/GEOS e a extensão `postgis`. `base.py` tem bloco específico para Windows (`OSGEO4W`). Passo a passo de instalação do banco e das fixtures iniciais em `docs/install-dev.md`.
-- O `CRON_CLASSES` base inclui `projects.cron.UpdateVisaoCronJob`, `utilities.cron.CleanExpiredCaptchaCronJob` e `utilities.cron.ClearSessions`; `production.py` acrescenta `contact.cron.SendNewsLetterCronJob` e `accounts.cron.SendNotConfirmedUsersCronJob`.
-
-## Arquitetura
-
-Apps separados por domínio em `src/`, cada um com models/views/urls/admin/templates próprios. Ver `.kiro/steering/structure.md` para o detalhamento. Principais:
-
-- **Domínio**: `organisations`, `projects` (app mais complexo — cadastro, moderação, tradução, editores/convites, integração Visão), `platforms`, `resources`, `dossiers`, `authors`, `events`, `blog`, `digest` (newsletter), `contact`, `pages`.
-- **Conta/usuário**: `accounts` e `profiles` sobre `django-authtools` (modelo de usuário por e-mail).
-- **Transversal**: `utilities` (tradução genérica via `AbstractTranslatedModel`/`Translation`, `Keyword`, crons, API) e `formats` (formatos de data/número por locale).
-- **`eucs_platform/`**: o projeto Django. Contém `settings/`, `urls.py` raiz, `visao.py` (integração com o mapa Visão do IBICT, usada por `projects`), `sitemaps.py`, `dashboard.py` (admin-tools), `context_processors.py`, `views.py` (home e páginas institucionais).
-- **API / Auth externa**: Django REST Framework + Djoser (autenticação por token/sessão; o projeto não é provedor OAuth2/OIDC). Docs de API via `drf-spectacular` (`/schema/`, `/swagger/`, `/redoc/`, só GET e só para logados; valide com `uv run manage.py spectacular --validate`). Subpackages `api/` por app.
-- **Moderação**: a maioria dos conteúdos (organizações, projetos, plataformas, recursos, eventos) passa por aprovação. Flags `approved`/`hidden`/`featured` são centrais; em listagens públicas mostre **só** conteúdo aprovado e não oculto (use os managers `approved_*`).
-
-Convenções transversais: formulários com `crispy-forms` (bootstrap3); editores ricos com `django-ckeditor` (`CKEditorWidget`, configs `default` e `frontpage`; o `django-summernote` foi removido); mapas com `django-leaflet` + `geopy`; tarefas agendadas em `CRON_CLASSES` (django-cron); seleção assíncrona com `django-select2`; proteção anti-spam com `django-simple-captcha` e `django-honeypot`. Templates ficam em `src/templates/` (raiz) além das pastas por app.
+Settings, `local.env`, `development.py` (**se existir, use-o** em todo comando `manage.py`) e banco
+PostGIS: ver `django.md`. Instalação do banco e das fixtures iniciais: `docs/install-dev.md`.
 
 ## Padrões de código
 
@@ -129,11 +132,10 @@ Ao criar ou alterar telas, templates HTML, CSS ou JavaScript, siga **`.claude/DE
 
 ### Branches e PRs
 
-- Remote `origin`: `git@github.com:josircg/hub-i3.git`. **`main`** é a produção; **`develop`** é a integração e recebe merge das branches de trabalho **sem PR**.
+Fluxo de branches (`main`, `develop`, `release_NNN`) e PR: ver "Remote git" em `django.md`.
+
 - Antes de implementar, confira a branch atual (`git branch --show-current`). Se não houver branch para a task, pergunte se deve criá-la.
-- Branch nova parte da `main` e o nome **deve ser `release_NNN`** (`NNN` é o número do prefixo dos commits, ex.: `release_27` → `27: ...`).
 - Nunca implemente direto na `main` nem em branch de outra task.
-- A PR aponta para a `main` e só é aberta depois que o usuário validar a feature.
 
 ### Migrations
 
