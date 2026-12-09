@@ -2964,6 +2964,10 @@ msgstr "Log"
 msgid "Update in progress..."
 msgstr "Atualização em andamento..."
 
+#, python-format
+msgid "Log of the last run (%(date)s)"
+msgstr "Log da última execução (%(date)s)"
+
 msgid "Update finished."
 msgstr "Atualização concluída."
 

@@ -25,7 +25,7 @@
     <input type="submit" id="start-update" class="default" value="{% trans 'Run update' %}"{% if running %} disabled{% endif %}>
   </form>
 
-  <h2>{% trans 'Log' %}</h2>
+  <h2 id="update-title">{{ log_title }}</h2>
   <p id="update-status">{% if running %}{% trans 'Update in progress...' %}{% endif %}</p>
   <pre id="update-log" style="max-height: 480px; overflow: auto; padding: 10px; background: #f8f8f8; border: 1px solid #ccc;">{{ log }}</pre>
 </div>
@@ -35,6 +35,7 @@
     var logUrl = "{% url 'system_update_log' %}";
     var button = document.getElementById('start-update');
     var logBox = document.getElementById('update-log');
+    var title = document.getElementById('update-title');
     var status = document.getElementById('update-status');
     var finishedText = "{% trans 'Update finished.' %}";
     var runningText = "{% trans 'Update in progress...' %}";
@@ -43,6 +44,7 @@
       fetch(logUrl, {credentials: 'same-origin'})
         .then(function (response) { return response.json(); })
         .then(function (data) {
+          title.textContent = data.title;
           logBox.textContent = data.log;
           logBox.scrollTop = logBox.scrollHeight;
           button.disabled = data.running;

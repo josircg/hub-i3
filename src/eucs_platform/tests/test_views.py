@@ -84,4 +84,6 @@ class SystemUpdateViewTests(TestCase):
         views.DEPLOY_LOCK.touch()
         self.client.force_login(self.staff)
         data = self.client.get(reverse('system_update_log')).json()
-        self.assertEqual(data, {'running': True, 'log': '== [1/5] git pull ==\n'})
+        self.assertEqual(data['running'], True)
+        self.assertEqual(data['log'], '== [1/5] git pull ==\n')
+        self.assertIn('(', data['title'])

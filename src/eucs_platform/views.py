@@ -10,7 +10,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
-from django.utils import translation
+from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django.utils.safestring import mark_safe
 from django.utils.translation import check_for_language, get_language
 from django.utils.translation import gettext as _
@@ -279,6 +280,16 @@ def _deploy_log_tail():
         return ''
 
 
+def _deploy_log_title():
+    """Return the log heading, with the date of the last run when there is a log."""
+    try:
+        modified = DEPLOY_LOG.stat().st_mtime
+    except FileNotFoundError:
+        return _('Log')
+    when = timezone.localtime(timezone.datetime.fromtimestamp(modified, tz=timezone.get_current_timezone()))
+    return _('Log of the last run (%(date)s)') % {'date': date_format(when, 'SHORT_DATETIME_FORMAT')}
+
+
 def _start_deploy():
     """Start ``deploy.sh`` in the background, logging to ``logs/deploy.log``.
 
@@ -324,10 +335,11 @@ def system_update(request):
         'title': _('System update'),
         'running': _deploy_running(),
         'log': _deploy_log_tail(),
+        'log_title': _deploy_log_title(),
     })
 
 
 @staff_member_required(login_url='/login')
 def system_update_log(request):
     """Return the deploy log tail and whether the deploy is still running, as JSON."""
-    return JsonResponse({'running': _deploy_running(), 'log': _deploy_log_tail()})
+    return JsonResponse({'running': _deploy_running(), 'log': _deploy_log_tail(), 'title': _deploy_log_title()})
