@@ -170,3 +170,5 @@ uv run --no-sync manage.py createcachetable
 
 Depois reinicie o serviço como root/sudo: `systemctl restart hub_i3`
 (ou `supervisorctl restart hub-i3` se usar o Supervisor).
+
+Para atualizações com um único comando (ou pela tela do site), veja [deploy.md](deploy.md).

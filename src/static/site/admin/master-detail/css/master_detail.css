@@ -1,0 +1,37 @@
+/* Master-detail block on the admin change form (detail edited in a modal). */
+#master-detail [hidden] { display: none !important; }
+#master-detail .md-header {
+  display: flex; justify-content: space-between; align-items: center; padding-right: 12px;
+  background: var(--hub-primary, #003b8f); border-radius: 9px 9px 0 0;
+}
+#master-detail .md-header h2 { margin: 0; background: transparent; }
+#master-detail .md-locked {
+  padding: 22px 15px; text-align: center; color: var(--body-quiet-color, #6b7c93);
+  background: repeating-linear-gradient(45deg, #fafbfd, #fafbfd 10px, var(--hub-soft, #eef2fa) 10px, var(--hub-soft, #eef2fa) 20px);
+}
+#master-detail .md-empty { padding: 14px 15px; margin: 0; color: var(--body-quiet-color, #6b7c93); }
+#master-detail table { width: 100%; }
+#master-detail td.md-actions { white-space: nowrap; text-align: right; }
+#master-detail .md-btn {
+  border: 0; border-radius: 7px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer;
+  background: var(--hub-primary, #003b8f); color: #fff;
+}
+#master-detail .md-btn--ghost { background: #fff; color: var(--hub-primary, #003b8f); border: 1px solid var(--hub-primary, #003b8f); }
+#master-detail .md-btn--danger { background: #ba2121; }
+#master-detail .md-header .md-btn { background: #fff; color: var(--hub-primary, #003b8f); font-weight: 600; }
+#master-detail .md-tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #e3f4e8; color: #1a7f37; }
+#master-detail .md-tag--off { background: #f3e3e3; color: #ba2121; }
+#master-detail .md-row--highlight td { background: #fff7cc; transition: background .4s; }
+
+#master-detail .md-modal {
+  border: 0; border-radius: 12px; padding: 0; width: min(840px, 94vw); height: min(680px, 90vh);
+  box-shadow: 0 20px 60px #0005;
+}
+#master-detail .md-modal[open] { display: flex; flex-direction: column; }
+#master-detail .md-modal::backdrop { background: #0a1a3380; }
+#master-detail .md-modal__head {
+  background: var(--hub-primary, #003b8f); color: #fff; padding: 12px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+#master-detail .md-modal__close { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+#master-detail .md-modal iframe { flex: 1; border: 0; width: 100%; }

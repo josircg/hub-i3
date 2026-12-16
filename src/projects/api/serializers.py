@@ -1,4 +1,6 @@
 from django_countries.serializer_fields import CountryField
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from PIL import Image
 from rest_framework import serializers
 
@@ -33,6 +35,7 @@ class OrganisationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organisation
         fields = 'id', 'name', 'url', 'country'
+        ref_name = 'ProjectOrganisation'
 
 
 class ProjectTranslateSerializer(serializers.ModelSerializer):
@@ -41,7 +44,14 @@ class ProjectTranslateSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+@extend_schema_field(OpenApiTypes.STR)
+class GeometryEWKTField(serializers.ModelField):
+    """Serialize a GIS model field as an EWKT string, e.g. ``SRID=4326;MULTIPOLYGON (((0 0, 0 1, 1 1, 0 0)))``."""
+
+
 class ProjectSerializer(serializers.ModelSerializer):
+    projectGeographicLocation = GeometryEWKTField(
+        model_field=Project._meta.get_field('projectGeographicLocation'), required=False, allow_null=True)
     topic = TopicSerializer(many=True, required=False)
     status = StatusSerializer(many=False)
     keywords = KeywordSerializer(many=True, required=False)

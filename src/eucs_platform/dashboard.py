@@ -72,8 +72,13 @@ class CustomIndexDashboard(Dashboard):
         ]
 
         self.children += [
-            modules.ModelList(_('Classification'), models=('utilities.models.Schema',
-                                                           'utilities.models.Concept',)),
+            modules.ModelList(
+                _('Classification'),
+                models=('utilities.models.Schema', 'utilities.models.Concept',),
+                extra=[
+                    {'title': _('Import schemas'), 'change_url': reverse(f'{site_name}:utilities_schema_import')},
+                ]
+            ),
         ]
 
         self.children.append(modules.AppList(
@@ -95,12 +100,16 @@ class CustomIndexDashboard(Dashboard):
             modules.ModelList(_('Utilities'), models=('utilities.models.Keyword',))
         )
 
+        administration_links = [
+            {'title': _('Countries'), 'change_url': reverse('country_list')},
+        ]
+        if context['request'].user.is_staff:
+            administration_links.append({'title': _('System update'), 'change_url': reverse('system_update')})
+
         self.children.append(modules.ModelList(
             title=_('Administration'),
-            models=('django_cron.*', 'oauth2_provider.*', 'oidc_provider.*'),
-            extra=[
-                {'title': _('Countries'), 'change_url': reverse('country_list')},
-            ]
+            models=('django_cron.*',),
+            extra=administration_links
         ))
         # append a link list module for "quick links"
         self.children.append(modules.LinkList(

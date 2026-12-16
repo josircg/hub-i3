@@ -33,6 +33,8 @@ urlpatterns = i18n_patterns(
 urlpatterns += [
     path('setlanguage/', views.set_language, name='set_default_language'),
     path("country_list/", views.country_list, name="country_list"),
+    path("system_update/", views.system_update, name="system_update"),
+    path("system_update/log/", views.system_update_log, name="system_update_log"),
     path("all/", views.all, name="all"),
     path("imprint/", views.imprint, name="imprint"),
     path("terms/", views.terms, name="terms"),
@@ -58,9 +60,7 @@ urlpatterns += [
     path('swagger/', login_required(SpectacularSwaggerView.as_view(url_name='schema'), login_url='/login'),
          name='swagger'),
     path('redoc/', login_required(SpectacularRedocView.as_view(url_name='schema'), login_url='/login'), name='redoc'),
-    re_path(r'^openid/', include('oidc_provider.urls', namespace='oidc_provider')),
     path('ckeditor/', include('ckeditor_uploader.urls')),
-    path('o/', include('oauth2_provider.urls', namespace='oauth2_provider')),
     path('500/', server_error),
     path('403/', TemplateView.as_view(template_name='403.html')),
     path('coming_soon/', TemplateView.as_view(template_name='coming_soon.html'), name='coming_soon'),

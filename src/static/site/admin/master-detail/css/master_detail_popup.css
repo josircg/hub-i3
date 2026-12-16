@@ -1,0 +1,7 @@
+/* Popup framed by the master-detail modal: the admin responsive layout sizes fields with 100vw, which overflows the iframe. */
+body.popup .aligned .form-row > div {width:auto;max-width:100%;}
+body.popup .related-widget-wrapper {flex-wrap:nowrap;max-width:100%;}
+body.popup .related-widget-wrapper > select {flex:1 1 0;min-width:0;width:auto;}
+/* "No, take me back" on the blocked delete pages is outside the form, so it misses `.delete-confirmation form .cancel-link`. Same look. */
+.delete-confirmation .md-back-link {display:inline-block;vertical-align:middle;height:0.9375rem;line-height:0.9375rem;border-radius:4px;padding:10px 15px;color:var(--button-fg);background:var(--close-button-bg);}
+.delete-confirmation .md-back-link:active,.delete-confirmation .md-back-link:focus,.delete-confirmation .md-back-link:hover {background:var(--close-button-hover-bg);}

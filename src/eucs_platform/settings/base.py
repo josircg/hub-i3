@@ -173,12 +173,10 @@ INSTALLED_APPS = (
     'rest_framework',
     'rest_framework.authtoken',
     'djoser',
-    'oidc_provider',
     'drf_spectacular',
     'drf_spectacular_sidecar',
     'captcha',
     'active_link',
-    'oauth2_provider',
     'django.contrib.gis',
     'pages',
     'honeypot',
@@ -385,9 +383,14 @@ SPECTACULAR_SETTINGS = {
     'SERVE_PUBLIC': False,
     'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_GENERATOR_CLASS': 'utilities.inspectors.SchemaGenerator',
+    'PREPROCESSING_HOOKS': ['utilities.inspectors.keep_get_endpoints_only'],
     'SWAGGER_UI_DIST': 'SIDECAR',  # shorthand to use the sidecar instead
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
+    'ENUM_NAME_OVERRIDES': {
+        'CountryEnum': 'django_countries.countries',
+        'LanguageEnum': 'eucs_platform.settings.base.LANGUAGES',
+    },
 }
 
 DJOSER = {
@@ -409,11 +412,6 @@ DJOSER = {
         'user_create': 'accounts.serializers.UserCreateSerializer',
     },
 }
-
-# OPENID
-# LOGIN_URL = '/accounts/login/'
-OIDC_SESSION_MANAGEMENT_ENABLE = True
-OIDC_USERINFO = 'eucs_platform.oidc_provider_settings.userinfo'
 
 # Swagger
 LOGOUT_URL = 'rest_framework:logout'

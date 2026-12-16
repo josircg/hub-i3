@@ -1,0 +1,8 @@
+{% load static %}<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8"><title></title></head>
+  <body>
+    {{ popup_data|json_script:"master-detail-data" }}
+    <script src="{% static 'site/admin/master-detail/js/master_detail_popup.js' %}?v=5"></script>
+  </body>
+</html>

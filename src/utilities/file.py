@@ -26,6 +26,17 @@ def save_image_with_path(image, photo_name):
     return image_path
 
 
+def uuid_image_upload_to(instance, filename):
+    """
+    Return the ``images/<uuid><ext>`` path to store an uploaded image, for use as ``upload_to``.
+
+    :param instance: model instance the file is attached to
+    :param filename: original name of the uploaded file
+    """
+    ext = os.path.splitext(filename)[1].lower()
+    return f'images/{uuid.uuid4()}{ext}'
+
+
 def crop_and_save(request, form, filefield, field_suffix=None, final_width=600, final_height=400):
     """
     Crop and save an image.

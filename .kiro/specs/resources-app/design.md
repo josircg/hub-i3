@@ -95,7 +95,7 @@ idioma, licença, tema e categoria por texto traduzido, dossiê, `approved`) →
 | (sem rota) | `AudienceViewSet` | — |
 
 Serializers: `ResourceSerializer` e `TrainingResourceSerializer` (leitura), `ResourceSerializerCreateUpdate` e
-`TrainingResourceSerializerCreateUpdate` (criação e atualização; `featured` é gravável).
+`TrainingResourceSerializerCreateUpdate` (criação e atualização; `featured` só é gravado para `is_staff`, pelo `StaffOnlyFeaturedMixin`).
 
 ## Observações
 Cada item foi verificado **por execução** (E, rodando a view em uma transação desfeita com usuários temporários, e com
@@ -109,7 +109,7 @@ o defeito continua aberto. Os números não são reaproveitados; `tasks.md` usa 
 | O2 | `downloadResources` era público e exportava **todos** os recursos, incluindo não aprovados e ocultos | E | **Resolvido**: quem não é `is_staff` recebe só `approved=True` e `hidden` diferente de `True`; `is_staff` continua recebendo tudo |
 | O3 | `GET /api/resources/<pk>` e `/api/training_resources/<pk>` eram abertos a anônimos, sem filtro de aprovação ou ocultação (200 para recurso não aprovado); as duas rotas servem os dois tipos | E | **Resolvido**: o `GET` usa `can_view_resource`, a mesma regra da página de detalhe; quem não pode ver recebe 404. As duas rotas ainda servem os dois tipos |
 | O4 | `approvedCheck=Off` em `GET /api/resources/` listava os não aprovados para qualquer autenticado (a lista de treinamentos usava o mesmo código) | E | **Resolvido**: o parâmetro só vale para `is_staff`; para os demais é ignorado |
-| O5 | Usuário comum cria recurso pela API com `featured=true`; `approved` é ignorado corretamente. O campo `own` (que também era gravável no treinamento) foi removido | E | Aberto |
+| O5 | Usuário comum criava e editava recursos pela API com `featured=true` (`approved` já era ignorado). O campo `own`, que também era gravável no treinamento, foi removido | E | **Resolvido**: `StaffOnlyFeaturedMixin` descarta `featured` quando o usuário não é `is_staff`; os 6 pontos de criação e atualização passam o `request` no contexto |
 | O6 | `saveResourceAjax` não tem `login_required` e, com `resourceID`, não verifica a regra de edição; o código traz "TODO: Verificar se ainda está sendo utilizado" | C | Aberto |
 | O7 | `deleteResource` apaga em requisição GET (criador excluiu com um GET; outro usuário não) | E | Aberto |
 | O8 | `PUT …/hidden` com JSON `{"value": false}` **oculta** o recurso (`hidden` fica `True`), porque `setResourceHidden` compara com textos | E | Aberto |
@@ -141,11 +141,16 @@ o defeito continua aberto. Os números não são reaproveitados; `tasks.md` usa 
 | O26 | `hidden` e `isTrainingResource` são `BooleanField` anuláveis; `hidden` nasce `None` | E | Aberto |
 | O27 | O app não tem testes | E | Aberto |
 | O28 | Fora do app: `profiles.views.resources` (`/users/me/resources`) chama `Resource.objects.approved().values_list('resource_id')`, e `Resource` não tem esse campo: `FieldError` (500) para qualquer usuário logado. Já existia antes da mudança do item 4 | E | Aberto |
+| O29 | `PATCH` sem o campo `keywords` responde 500 (`KeyError: 'keywords'` em `update_keywords`), embora a atualização seja parcial. Vale para recursos e treinamentos | E | Aberto |
 
 ### Resumo
-Abertos: 21 (O5 a O8 e O12 a O28). Resolvidos: 7 (O1, O2, O3, O4, O9, O10 e O11).
+Abertos: 21 (O6 a O8, O12 a O29). Resolvidos: 8 (O1, O2, O3, O4, O5, O9, O10 e O11).
 
 ## Decisões tomadas nas correções
+- `featured` na API (O5): o valor de quem não é `is_staff` é **ignorado** em vez de recusado, como acontece com `approved`
+  (que nem consta nos campos). Assim clientes existentes que enviam `featured` não passam a receber erro. A regra é um
+  mixin único usado pelos dois serializers de criação e atualização, e falha de forma segura (sem `request` no contexto,
+  descarta o valor).
 - `hidden` (O11): um recurso oculto some das superfícies públicas (lista, home, sitemap, digest, CSV, API de listagem,
   busca e autocomplete). O `is_staff` continua vendo na lista e achando na busca (`SearchIndex.is_public=False`, o mesmo
   campo que eventos e organizações usam). O detalhe não mudou: redireciona visitantes e abre para criador, cooperador e

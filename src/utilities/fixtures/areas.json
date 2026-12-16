@@ -1,0 +1,266 @@
+[
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Administração Pública",
+      "parent_concept": null,
+      "description": "Administração Pública",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Agropecuária e Agrária",
+      "parent_concept": null,
+      "description": "Agropecuária e Agrária",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Assistência Social",
+      "parent_concept": null,
+      "description": "Assistência Social",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Ciência e Tecnologia",
+      "parent_concept": null,
+      "description": "Ciência e Tecnologia",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Comunicação",
+      "parent_concept": null,
+      "description": "Comunicação",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Cultura",
+      "parent_concept": null,
+      "description": "Cultura",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Defesa Nacional",
+      "parent_concept": null,
+      "description": "Defesa Nacional",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Desenvolvimento Regional",
+      "parent_concept": null,
+      "description": "Desenvolvimento Regional",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Direitos Humanos",
+      "parent_concept": null,
+      "description": "Direitos Humanos",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Educação",
+      "parent_concept": null,
+      "description": "Educação",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Gênero",
+      "parent_concept": null,
+      "description": "Gênero",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Habitação e Urbanismo",
+      "parent_concept": null,
+      "description": "Habitação e Urbanismo",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Igualdade Racial",
+      "parent_concept": null,
+      "description": "Igualdade Racial",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Indústria e Comércio",
+      "parent_concept": null,
+      "description": "Indústria e Comércio",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Infraestrutura",
+      "parent_concept": null,
+      "description": "Infraestrutura",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Justiça e Segurança Pública",
+      "parent_concept": null,
+      "description": "Justiça e Segurança Pública",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Meio Ambiente",
+      "parent_concept": null,
+      "description": "Meio Ambiente",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Política Econômica",
+      "parent_concept": null,
+      "description": "Política Econômica",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Previdência",
+      "parent_concept": null,
+      "description": "Previdência",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Relações Exteriores",
+      "parent_concept": null,
+      "description": "Relações Exteriores",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Saúde",
+      "parent_concept": null,
+      "description": "Saúde",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Segurança Alimentar",
+      "parent_concept": null,
+      "description": "Segurança Alimentar",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Trabalho e Emprego",
+      "parent_concept": null,
+      "description": "Trabalho e Emprego",
+      "image": "",
+      "active": true
+    }
+  },
+  {
+    "model": "utilities.concept",
+    "fields": {
+      "schema": 6,
+      "concept": "Turismo, Desporto e Lazer",
+      "parent_concept": null,
+      "description": "Turismo, Desporto e Lazer",
+      "image": "",
+      "active": true
+    }
+  }
+]

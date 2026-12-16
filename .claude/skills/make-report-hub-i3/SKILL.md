@@ -6,9 +6,9 @@ argument-hint: "[nome-do-arquivo]"
 
 # Skill: make-report-hub-i3 (Hub I3)
 
-Gere um relatório HTML standalone a partir do contexto desta conversa, seguindo rigorosamente o **Design System do Hub I3** documentado em `.claude/DESIGN.md`.
+Gere um relatório HTML standalone a partir do contexto desta conversa, seguindo rigorosamente o **Design System do Hub I3** documentado em `.kiro/steering/design.md`.
 
-> Este skill usa a identidade visual do Hub I3 (marca vermelho/verde/amarelo, Poppins/Inter, Bootstrap Icons). A fonte da verdade dos tokens é `.claude/DESIGN.md`.
+> Este skill usa a identidade visual do Hub I3 (marca vermelho/verde/amarelo, Poppins/Inter, Bootstrap Icons). A fonte da verdade dos tokens é `.kiro/steering/design.md`.
 
 ---
 
@@ -66,7 +66,7 @@ mkdir -p ".claude/docs/reports"
 
 ## Passo 4 — Gerar o arquivo HTML
 
-Use a ferramenta Write para criar o arquivo. O HTML deve seguir **exatamente** a estrutura e o CSS abaixo. Não invente tokens, classes ou valores fora deste template (todos os hex correspondem a `.claude/DESIGN.md`).
+Use a ferramenta Write para criar o arquivo. O HTML deve seguir **exatamente** a estrutura e o CSS abaixo. Não invente tokens, classes ou valores fora deste template (todos os hex correspondem a `.kiro/steering/design.md`).
 
 ```html
 <!DOCTYPE html>
@@ -499,7 +499,7 @@ Use sempre classes `bi bi-*` (Bootstrap Icons). Equivalências úteis:
 
 ## Regras obrigatórias do Design System (Hub I3)
 
-- **Nunca** invente tokens CSS fora dos definidos no `:root` acima (todos espelham `.claude/DESIGN.md`)
+- **Nunca** invente tokens CSS fora dos definidos no `:root` acima (todos espelham `.kiro/steering/design.md`)
 - **Nunca** use gradientes, `backdrop-blur`, texturas ou imagens decorativas
 - **Nunca** use emojis — estado é comunicado por ícone Bootstrap Icons + badge + cor
 - **Nunca** use Feather Icons — este projeto usa **Bootstrap Icons** (`bi bi-*`)
