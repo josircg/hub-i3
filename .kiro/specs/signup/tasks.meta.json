@@ -1,0 +1,38 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Gravar o usuário já inativo e dentro de uma transação (O4)": [
+      {
+        "executionId": "b9d89790-41f9-48ae-b8d7-ea5e4e1f0b13",
+        "chatSessionId": "sess_de973413-0a1e-43ae-8b0d-dc1e9b691d4e",
+        "timestamp": 1797361287783
+      },
+      {
+        "executionId": "b9d89790-41f9-48ae-b8d7-ea5e4e1f0b13",
+        "chatSessionId": "sess_de973413-0a1e-43ae-8b0d-dc1e9b691d4e",
+        "timestamp": 1797361667680
+      }
+    ],
+    "4. Limitar o abuso do cadastro (O1, O20) — D4 decidida": [
+      {
+        "executionId": "67628430-99d0-42ec-a955-36eaa40a2e65",
+        "chatSessionId": "sess_98829bcc-7dfd-41c8-b867-8e73e92efb05",
+        "timestamp": 1797361680770
+      }
+    ],
+    "6. Fazer a falha de e-mail visível e recuperável (O12)": [
+      {
+        "executionId": "2001471c-1cf3-4339-8c6c-2e4d63901eb5",
+        "chatSessionId": "sess_98829bcc-7dfd-41c8-b867-8e73e92efb05",
+        "timestamp": 1797369588067
+      }
+    ],
+    "7. Corrigir o usuário `sys` do `log_message` (O9)": [
+      {
+        "executionId": "608018e3-7405-4376-9bb0-a521fef3ca97",
+        "chatSessionId": "sess_98829bcc-7dfd-41c8-b867-8e73e92efb05",
+        "timestamp": 1797372175785
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@ import requests
 from bs4 import BeautifulSoup
 from django.core.management.base import BaseCommand, CommandError
 
-from utilities.models import Concept, Schema
+from utilities.models import Schema
 
 DEFAULT_URL = 'https://catalogo.ipea.gov.br/areas-tematicas'
 SCHEMA_EXTERNAL_CODE = 'AREA'
@@ -16,7 +16,8 @@ OUTPUT_FILE = Path(__file__).resolve().parents[2] / 'fixtures' / 'areas.json'
 class Command(BaseCommand):
     help = (
         'Scrapes the thematic areas of the IPEA catalog and writes a fixture of utilities.Concept '
-        'for the schema with external_code "AREA" in utilities/fixtures/areas.json. Load it afterwards with: manage.py loaddata areas.'
+        'for the schema with external_code "AREA" in utilities/fixtures/areas.json. '
+        'Load it afterwards with: manage.py loaddata areas.'
     )
 
     def add_arguments(self, parser):
