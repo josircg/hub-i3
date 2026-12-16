@@ -33,6 +33,17 @@ from .forms import ContactForm, ImportForm, SubmitterContactForm, SubscribeForm
 User = get_user_model()
 
 
+def send_subscription_confirmation(subscriber):
+    """E-mail the subscriber a link to confirm that the address is theirs."""
+    template = 'emails/%s/confirm_email.html' % get_language()
+    message = render_to_string(template, {
+        'nome': subscriber.name,
+        'email': subscriber.email,
+        'link': f'{settings.DOMAIN}/confirm_email/{subscriber.secret()}/{subscriber.id}'})
+
+    send_email(subject=_('Confirm your Email'), message=message, to=[subscriber.email])
+
+
 @check_honeypot(field_name='contact')
 def contactView(request):
     if request.method == 'GET':
@@ -47,7 +58,9 @@ def contactView(request):
             subject = form.cleaned_data['subject']
 
             if newsletter:
-                Subscriber.objects.subscribe(name, from_email)
+                subscriber = Subscriber.objects.subscribe(name, from_email)
+                if not subscriber.valid and not subscriber.opt_out:
+                    send_subscription_confirmation(subscriber)
 
             message = render_to_string('emails/%s/contact_notify.html' % settings.LANGUAGE_CODE, {
                 'nome': name,
@@ -59,7 +72,7 @@ def contactView(request):
                 send_email(
                     subject=_('Contact Form') + f': "{subject}"',
                     message=message,
-                    to=settings.EMAIL_CIVIS,
+                    to=settings.EMAIL_CONTACT,
                     reply_to=[from_email]
                 )
             return render(request, 'success.html',
@@ -80,8 +93,8 @@ def subscribeView(request):
             name = form.cleaned_data['name']
             email = form.cleaned_data['email']
             organisation = form.cleaned_data['organisation']
-            subscriber, created = Subscriber.objects.get_or_create(email=email,
-                                                                   defaults={'name': name})
+            subscriber, created = Subscriber.objects.get_or_create(
+                email__iexact=email.strip().lower(), defaults={'email': email.strip().lower(), 'name': name})
             if subscriber.name == subscriber.email:
                 subscriber.name = name
             if not subscriber.organisation:
@@ -97,18 +110,7 @@ def subscribeView(request):
                               {'title': _('Subscription done'),
                                'message': _('Thank you for your interest in subscribing to our newsletter.')})
             else:
-                domain = settings.DOMAIN
-                template = 'emails/%s/confirm_email.html' % get_language()
-                message = render_to_string(template, {
-                    'nome': name,
-                    'email': email,
-                    'link': f'{domain}/confirm_email/{subscriber.secret()}/{subscriber.id}'})
-
-                send_email(
-                    subject=_('Confirm your Email'),
-                    message=message,
-                    to=[email],
-                )
+                send_subscription_confirmation(subscriber)
                 return render(request, 'success.html', {
                     'title': _("Thank you for subscribing to our newsletter"),
                     'message': _("Please check your mailbox."
@@ -226,7 +228,7 @@ def submitterContactView(request, group, pk):
                 to_email = obj.creator.email
             message = form.cleaned_data['message']
             try:
-                send_email(subject, message, [to_email], reply_to=settings.EMAIL_CIVIS)
+                send_email(subject, message, [to_email], reply_to=settings.EMAIL_CONTACT)
                 messages.success(request, _('Email has been sent.'))
             except Exception as e:
                 messages.error(request, _('An error occurred while sending the email.'))
@@ -263,8 +265,8 @@ def import_csv(request):
                         name = email
 
                     subscriber, created = Subscriber.objects.get_or_create(
-                        email=email,
-                        defaults={'name': name, 'valid': True})
+                        email__iexact=email.lower(),
+                        defaults={'email': email.lower(), 'name': name, 'valid': True})
                     if subscriber.email == subscriber.name and len(csv_record) > 1:
                         subscriber.name = csv_record[1]
                     if len(csv_record) > 2:

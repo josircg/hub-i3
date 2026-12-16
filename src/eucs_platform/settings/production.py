@@ -66,7 +66,11 @@ STATIC_ROOT = str(BASE_DIR.parent / "static")
 LOGFILE_ROOT = str(BASE_DIR.parent) + "/logs"
 
 # Cron schedule on production only
-CRON_CLASSES.extend(["contact.cron.SendNewsLetterCronJob", "accounts.cron.SendNotConfirmedUsersCronJob"])
+CRON_CLASSES.extend([
+    "contact.cron.SendNewsLetterCronJob",
+    "accounts.cron.SendNotConfirmedUsersCronJob",
+    "accounts.cron.DeleteNotConfirmedUsersCronJob",
+])
 
 # Reset logging
 LOGGING_CONFIG = None

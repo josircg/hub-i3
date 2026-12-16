@@ -14,7 +14,7 @@ class ContactForm(forms.Form):
     surname = forms.CharField(label=_('Surname'), required=False)
     subject = forms.CharField(label=_('Subject'), required=True)
     message = forms.CharField(label=_('Message'), widget=forms.Textarea(attrs={'rows': 5, 'cols': 40}), required=True)
-    newsletter = forms.BooleanField(label=_('I want to receive the newsletter from Cívis'), required=False)
+    newsletter = forms.BooleanField(label=_('I want to receive the newsletter from Hub i3'), required=False)
     captcha = CaptchaField()
     # Hidden field for Time Check
     form_timestamp = forms.CharField(widget=forms.HiddenInput(), required=False)

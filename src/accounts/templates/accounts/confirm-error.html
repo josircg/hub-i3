@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
 {% load i18n %}
-
 {% block list_of_items %}
+  {% url 'accounts:signup' as signup_url %}
+  {% url 'accounts:login' as login_url %}
   <div class="erroPagina">
     <h3>{% trans "Activation link invalid or expired!" %}</h3>
+    <p>{% blocktrans trimmed count counter=unconfirmed_ttl_days %}A new account must be confirmed with the activation link within {{ counter }} day: after that it is deleted. If that happened, <a href="{{ signup_url }}">sign up again</a> with the same email address. If you have already confirmed your email, <a href="{{ login_url }}">log in</a>.{% plural %}A new account must be confirmed with the activation link within {{ counter }} days: after that it is deleted. If that happened, <a href="{{ signup_url }}">sign up again</a> with the same email address. If you have already confirmed your email, <a href="{{ login_url }}">log in</a>.{% endblocktrans %}</p>
     <a href="{% url 'home' %}">{% trans "Go back to home" %}</a>
   </div>
 {% endblock %}

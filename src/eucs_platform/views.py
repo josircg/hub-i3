@@ -6,19 +6,18 @@ from django.db.models import Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.utils import translation
-from django.utils.safestring import mark_safe
 from django.utils.translation import check_for_language, get_language
 from django.views.i18n import LANGUAGE_QUERY_PARAMETER
 from django.views.i18n import set_language as sl
 from django_countries import countries
 from django_countries.templatetags.countries import get_country
 
+from accounts.system_user import exclude_system_user
 from events.models import Event
 from organisations.models import Organisation
 from platforms.models import Platform
 from profiles.models import Profile
 from projects.models import FollowedProjects, Likes, Project
-from projects.models import Topic as PTopic
 from resources.models import BookmarkedResources, Resource
 from utilities.models import SearchIndex
 
@@ -69,25 +68,6 @@ def home(request):
     platforms = paginator_platform.get_page(page)
     counter_platforms = paginator_platform.count
 
-    if settings.VISAO_USERNAME:
-        base_endpoint = f'{settings.VISAO_URL}/visao2/viewGroupCategory/{settings.VISAO_GROUP}?'
-        compare_topics_endpoint = None
-        # compare_topics_endpoint = mark_safe(
-        #     f'{settings.VISAO_URL}/app/#/visao?chart=1&grupCategory={settings.VISAO_GROUP}'
-        # )
-
-        visao_endpoint = mark_safe(
-            f'{base_endpoint}l={settings.VISAO_LAYER}&amp&ui=f&amp&header=f&amp&hideIndicator=t'
-        )
-        project_topics = [
-            (str(ptopic), f'{base_endpoint}{ptopic.external_url}')
-            for ptopic in PTopic.objects.topics_with_external_url().translated().order_by('translated_text')
-        ]
-    else:
-        compare_topics_endpoint = None
-        visao_endpoint = None
-        project_topics = []
-
     # Events
     ongoing_events = Event.objects.approved_events().ongoing_events()
     upcoming_events = Event.objects.approved_events().upcoming_events()
@@ -98,7 +78,7 @@ def home(request):
     events = paginator_event.get_page(page)
 
     # Users
-    counter_users = Profile.objects.count()
+    counter_users = exclude_system_user(Profile.objects.all(), 'user__email').count()
 
     total = countertresources + counterprojects + countertresources + counterorganisations
     if user.is_authenticated:
@@ -126,9 +106,6 @@ def home(request):
         'counterPlatforms': counter_platforms,
         'counterUsers': counter_users,
         'total': total,
-        'visao_endpoint': visao_endpoint,
-        'compare_topics_endpoint': compare_topics_endpoint,
-        'project_topics': project_topics,
         'project_likes': project_likes,
         'project_follows': project_follows,
         'resource_follows': resource_follows,

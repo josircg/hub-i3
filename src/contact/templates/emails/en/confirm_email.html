@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
   <p>Olá {{ name }}</p>
   <p><br/></p>
@@ -11,7 +12,7 @@
     Seu e-mail permanecerá sempre privado para a comunidade, e será usado apenas para que possamos enviar alertas como este, a menos que você opte explicitamente por divulgá-lo futuramente.
 </p>
 <p>
-    Caso você não tenha se cadastrado na Cívis, ignore esta mensagem ou escreva para civis@ibict.br e nos informe. Este é um e-mail automático, NÃO responda.
+    Caso você não tenha se cadastrado na Cívis, ignore esta mensagem ou escreva para {% contact_email %} e nos informe. Este é um e-mail automático, NÃO responda.
 </p>
 <p>Obrigada,<br>Equipe Cívis </p>
 {% endblock html_body %}

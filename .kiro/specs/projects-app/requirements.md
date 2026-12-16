@@ -4,11 +4,11 @@
 
 O app `projects` (`src/projects`) cadastra e divulga projetos de ciência cidadã. É o app mais complexo do Hub I3:
 tem listagem com filtros, página de detalhe, cadastro e edição por formulário, tradução, moderação, curtir e seguir,
-editores colaboradores por convite, estatísticas por dia, exportação em CSV, integração com o mapa Visão (IBICT),
+editores colaboradores por convite, estatísticas por dia, exportação em CSV,
 API REST e admin.
 
 Este documento descreve **o que o app faz hoje**, derivado do código (`views.py`, `forms.py`, `models.py`,
-`managers.py`, `signals.py`, `admin.py`, `api/`, `cron.py`, `management/commands/populate_visao.py`). Cada requisito
+`managers.py`, `signals.py`, `admin.py`, `api/`). Cada requisito
 cobre uma ou mais views; a tabela completa de rotas está em `design.md`.
 
 Os itens marcados **(observação)** descrevem comportamentos que parecem não intencionais, listados com a evidência
@@ -103,7 +103,7 @@ idiomas.
 3. QUANDO `submitProjectTranslation` recebe uma tradução válida O SISTEMA DEVE substituir a tradução existente no
    mesmo idioma, criar a nova (`needsUpdate=False`, `creator` = usuário) e responder 200; SE for inválida ENTÃO O SISTEMA
    DEVE responder 406.
-4. QUANDO uma tradução é adicionada O SISTEMA DEVE notificar a equipe (`EMAIL_CIVIS`) por e-mail.
+4. QUANDO uma tradução é adicionada O SISTEMA DEVE notificar a equipe (`EMAIL_CONTACT`) por e-mail.
 5. **(observação)** `submitProjectTranslation` não exige login: uma requisição anônima termina em erro 500.
    Nenhuma das três views, nem a API, verifica a regra de edição do projeto.
 
@@ -129,10 +129,8 @@ idiomas.
 1. SE o usuário não é superusuário ENTÃO O SISTEMA DEVE responder 403.
 2. QUANDO um superusuário exclui um projeto O SISTEMA DEVE registrar o log de remoção, excluir o projeto e
    redirecionar para `/projects`.
-3. SE `VISAO_USERNAME` está configurado ENTÃO O SISTEMA DEVE tentar remover o projeto do Visão na exclusão e
-   registrar o erro, sem impedir a exclusão.
-4. QUANDO um projeto é excluído O SISTEMA DEVE remover o registro dele do `SearchIndex`.
-5. No admin, apenas superusuários podem excluir projetos.
+3. QUANDO um projeto é excluído O SISTEMA DEVE remover o registro dele do `SearchIndex`.
+4. No admin, apenas superusuários podem excluir projetos.
 
 ### Requisito 7 — Curtir e seguir (`like_project_ajax`, `setFollowedProject`)
 **User Story:** Como usuário autenticado, quero curtir e seguir projetos, para demonstrar apoio e acompanhá-los.
@@ -154,7 +152,7 @@ manutenção.
 #### Critérios de Aceitação (EARS)
 1. QUANDO um usuário que pode editar envia `project_invite` com um e-mail válido O SISTEMA DEVE gravar o convite e
    enviar o e-mail dentro de uma transação; SE o envio falha ENTÃO O SISTEMA DEVE desfazer o convite e responder 503
-   com os contatos de `EMAIL_CIVIS`. Quem não pode editar recebe 403.
+   com os contatos de `EMAIL_CONTACT`. Quem não pode editar recebe 403.
 2. SE o e-mail pertence a um usuário cadastrado ENTÃO O SISTEMA DEVE criar um `ProjectPermission` pendente
    (`accepted=False`); SE não pertence ENTÃO DEVE criar uma `ActivationTask` para ser executada na ativação da
    conta.
@@ -195,18 +193,10 @@ alcance do projeto.
 2. Cada linha DEVE trazer a camada `Projeto`, o nome, as coordenadas `[lat,lon]` e um link para o projeto.
 3. O link DEVE usar o valor de `DOMAIN` como ele é, já com o esquema (por exemplo `https://dominio/project/<id>`). Corrigido: antes o código acrescentava `https://` e gerava `https://https://…`.
 
-### Requisito 11 — Integração Visão (cron, `populate_visao`)
-**User Story:** Como administrador, quero sincronizar os projetos com o Visão, para exibi-los em mapas temáticos.
-
-#### Critérios de Aceitação (EARS)
-1. QUANDO um projeto aprovado com latitude e longitude é salvo e `VISAO_USERNAME` está configurado O SISTEMA DEVE
-   marcar os tópicos dele como `updated=False`. O `save()` não envia nada ao Visão.
-2. A cada 5 minutos o cron `UpdateVisaoCronJob` (`eucs_platform.update_visao`) DEVE executar
-   `populate_visao --update`, que sincroniza os tópicos pendentes.
-3. O comando `populate_visao` DEVE aceitar `--auth`, `--create_visao`, `--create_dataset`, `--info`,
-   `--create_topics`, `--update` e `--delete`.
-4. O SISTEMA NÃO DEVE expor uma rota web para testar a autenticação no Visão: a rota pública `test_visao` foi
-   removida. O teste é feito pela linha de comando, com `populate_visao --auth`.
+### Requisito 11 — Integração Visão (removida)
+`eucs_platform/visao.py`, o comando `populate_visao`, o cron `UpdateVisaoCronJob` e os ganchos de `Project.save()` e
+`Project.delete()` foram removidos. O projeto não envia nem remove dados no Visão, e `Topic.updated` não é mais usado.
+O mapa da home e os settings `VISAO_*` também foram removidos, e os campos `Topic.updated` e `Topic.external_url` saíram na migration `0004`.
 
 ### Requisito 12 — Índice de busca e e-mails (sinais)
 **User Story:** Como visitante, quero achar projetos pela busca global, e como equipe quero ser avisada dos eventos

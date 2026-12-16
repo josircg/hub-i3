@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 
 <p>Hi!</p>
@@ -12,7 +13,7 @@
   You can also invite other people to edit this project, authorizing them to change all registration information. Therefore, be careful when assigning this role to someone.
 </p>
 <p>To send the invitation, just <a href="{{ domain }}/project_permissions/{{ id }}/">click here</a> or access the page of the project.</p>
-<p>If you wish to contact us, write to civis@ibict.br.</p>
+<p>If you wish to contact us, write to {% contact_email %}.</p>
 <p>This is an automatic email. Please DO NOT reply.</p>
 <p>Sincerely,</p>
 <p>Cívis Team</p>

@@ -1,15 +1,26 @@
 {% extends "accounts/confirm-base.html" %}
 {% load i18n %}
-
 {% block list_of_items %}
 <div class="container">
   <div class="row">
     <div class="col-12">
       <h3>{% trans "Almost done!" %}</h3><br/><br/>
+      {% if signup_email %}
+      <p>{% blocktrans trimmed %}Email address used: <strong>{{ signup_email }}</strong>{% endblocktrans %}</p>
+      {% endif %}
+      {% if activation_email_failed %}
+      {% url 'contact' as contact_url %}
+      <div class="alert alert-warning" role="alert">
+        <p>{% trans "Your account was created, but we could not send the activation email." %}</p>
+        <p>{% blocktrans trimmed %}To receive it, please <a href="{{ contact_url }}">contact Hub i3</a> and tell us the email address you used, and we will send it again.{% endblocktrans %}</p>
+        <p>{% blocktrans trimmed count counter=unconfirmed_ttl_days %}Or wait {{ counter }} day and sign up again with the same email address: accounts that are not confirmed within this period are deleted and the address becomes available again.{% plural %}Or wait {{ counter }} days and sign up again with the same email address: accounts that are not confirmed within this period are deleted and the address becomes available again.{% endblocktrans %}</p>
+      </div>
+      {% else %}
       <p>
-        {% trans "We sent you an email to confirm your registration. Please, check your inbox and follow the instructions to finish the process. We sent you an email to confirm your registration. Please, check your inbox and follow the instructions to finish the process. If you do not receive the message, please contact " %}
-        <a href="{% url 'contact' %}">Cívis</a>.
+        {% trans "We sent you an email to confirm your registration. Please, check your inbox and follow the instructions to finish the process. If you do not receive the message, please contact " %}
+        <a href="{% url 'contact' %}">Hub i3</a>.
       </p>
+      {% endif %}
     </div>
   </div>
 </div>

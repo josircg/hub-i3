@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 <p>
  Gracias por registrar la plataforma ""<b>{{submissionName}}</b>"" con Cívis. Ahora pasará por la etapa de moderación realizada por nuestro equipo.
@@ -12,7 +13,7 @@
 </p>
 
 <p>
-Si necesita ayuda, tiene preguntas o quiere hacer una sugerencia, escriba a civis@ibict.br.
+Si necesita ayuda, tiene preguntas o quiere hacer una sugerencia, escriba a {% contact_email %}.
 Este es un correo electrónico automatizado, NO responda.
 </p>
 

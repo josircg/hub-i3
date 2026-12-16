@@ -1,19 +1,35 @@
 import os
+import re
 
 import requests
 
+ORCID_PATTERN = re.compile(r'^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$')
+ORCID_URL_PATTERN = re.compile(r'^(?:https?://)?(?:www\.)?orcid\.org/', re.IGNORECASE)
+
+
+def normalize_orcid(orcid):
+    """
+    Return the bare ORCID iD (``0000-0002-1825-0097``) from what the user typed: surrounding spaces, the
+    ``https://orcid.org/`` prefix and the case of the final ``X`` are ignored. The format is not checked here.
+    """
+    return ORCID_URL_PATTERN.sub('', (orcid or '').strip()).rstrip('/').upper()
+
 
 def validate_orcid(orcid):
-    try:
-        response = requests.get('https://orcid.org/' + orcid)
-        if response.status_code == 200:
-            result = response.text.find('404 - ORCID record not found')
-            if result == -1:
-                return True
-    except ConnectionError:
-        return True
+    """
+    Check the format of an ORCID iD, without contacting orcid.org: four groups of four characters separated by
+    hyphens, the last one possibly an ``X``, whose last character is the ISO 7064 mod 11-2 check digit.
+    Whether the iD is registered at ORCID is not checked.
+    """
+    if not orcid or not ORCID_PATTERN.match(orcid):
+        return False
 
-    return False
+    digits = orcid.replace('-', '')
+    total = 0
+    for char in digits[:-1]:
+        total = (total + int(char)) * 2
+    check = (12 - total % 11) % 11
+    return digits[-1] == ('X' if check == 10 else str(check))
 
 
 def validate_lattes_id(lattes_id):

@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 
 <p>Temos o prazer de informar que sua iniciativa <a href="{{domain}}/project/{{id}}">{{name}}</a> recebeu uma avaliação de um membro da comunidade. </p>
@@ -6,7 +7,7 @@
 
 <p>Você também pode responder a esta avaliação no mesmo perfil da iniciativa, usando o formulário de avaliação.</p>
 <p>
-Se precisar de ajuda, tiver dúvidas ou quiser fazer alguma sugestão, escreva para civis@ibict.br.
+Se precisar de ajuda, tiver dúvidas ou quiser fazer alguma sugestão, escreva para {% contact_email %}.
 Este é um e-mail automático, NÃO responda.
 </p>
 

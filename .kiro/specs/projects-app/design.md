@@ -17,8 +17,6 @@ Formulários são `forms.Form` (não `ModelForm`) e gravam por conta própria. O
 | `signals.py` / `apps.py` | notificações e índice de busca (conexão em `ProjectsConfig.ready`) |
 | `admin.py` | `ProjectA`, `TopicAdmin`, `StatusAdmin`, `FundingBodyAdmin`, `ProjectStatsReportAdmin` |
 | `api/views.py`, `api/serializers.py`, `api/urls.py` | API REST |
-| `cron.py` | `UpdateVisaoCronJob` (a cada 5 minutos) |
-| `management/commands/populate_visao.py` | sincronização com o Visão |
 | `templatetags/project_tags.py` | tags de template |
 | `templates/` e `src/templates/` | páginas (`projects.html`, `project.html`, `project_form.html`, `translation_form.html`, `projects/projectpermission_list.html`), cartões e e-mails em `templates/emails/{pt-br,es,en}/` |
 | `fixtures/` | `topics`, `status`, `geographicextend`, `difficultylevel`, `hastag` |
@@ -32,8 +30,7 @@ Formulários são `forms.Form` (não `ModelForm`) e gravam por conta própria. O
 - `ProjectPermission(user, project, accepted)` guarda editores e convites; `ActivationTask` guarda convites a e-mails
   não cadastrados (`task_module='projects.views'`, `task_name='project_invitation'`).
 - `Stats(project, day, accesses, likes, follows)`, única por projeto e dia.
-- `Project.save()`: aprova na criação se o criador é `is_staff`; se aprovado e com coordenadas e `VISAO_USERNAME`,
-  marca os tópicos como `updated=False`. `Project.delete()` tenta remover do Visão.
+- `Project.save()`: aprova na criação se o criador é `is_staff`. Não há `delete()` próprio.
 - Observação de estilo: `models.py` importa `gettext` (não `gettext_lazy`) como `_`.
 
 ## Rotas e views do site
@@ -91,7 +88,7 @@ em transação: `form.save()` (cria `ProjectPermission` pendente **ou** `Activat
 | `pre_save` Project | `notify_approved_project` | e-mail de aprovado ou reprovado ao criador e à equipe |
 | `post_save` Project | `add_search_index` | grava ou remove do `SearchIndex` |
 | `post_delete` Project | `delete_search_index` | remove do `SearchIndex` |
-| `m2m_changed` `translatedProject` | `notify_new_translation` | e-mail à equipe (`EMAIL_CIVIS`) |
+| `m2m_changed` `translatedProject` | `notify_new_translation` | e-mail à equipe (`EMAIL_CONTACT`) |
 | (nenhum) | `notify_removed_from_project` | **não conectado** |
 
 ## API REST (`api/urls.py`)
@@ -108,9 +105,8 @@ Serializers: `ProjectSerializer` (leitura, `fields='__all__'`), `ProjectSerializ
 atualização), `ProjectTranslateSerializer` e `ProjectTranslateCreateSerializer`.
 
 ## Integração Visão
-`Project.save()` apenas marca `Topic.updated=False`. O cron a cada 5 minutos executa `populate_visao --update`, que
-cria ou atualiza o dataset de cada tópico pendente e a camada geral (`VISAO_LAYER`), gravando `external_url`.
-`Project.delete()` remove o projeto do Visão na hora. Configuração em `VISAO_*` (`local.env`).
+Removida (`visao.py`, `populate_visao`, `UpdateVisaoCronJob` e os ganchos de `save()`/`delete()`). O mapa da home, os settings
+`VISAO_*` e os campos `Topic.updated` e `Topic.external_url` (migration `0004`) também foram removidos.
 
 ## Observações
 Cada item foi verificado **por execução** (E, rodando a view em uma transação desfeita, com usuários temporários) ou
@@ -123,7 +119,7 @@ Cada item foi verificado **por execução** (E, rodando a view em uma transaçã
 | O1 | `saveProjectAjax` não verifica a regra de edição quando recebe `projectID`: qualquer usuário logado pode alterar qualquer projeto. A checagem existe só em `editProject` | C | Aberto |
 | O2 | `GET /api/project/<pk>` devolve o projeto sem filtrar aprovação ou ocultação e sem exigir login (200 para projeto não aprovado) | E | Aberto |
 | O3 | `project_permissions` lista editores e convites para qualquer usuário logado, sem checar a regra de edição (200 para usuário sem relação com o projeto) | E | Aberto |
-| O4 | `test_visao` era pública e devolvia o texto da exceção na falha | E | **Resolvido**: view e rota removidas; o teste de autenticação fica em `populate_visao --auth` |
+| O4 | `test_visao` era pública e devolvia o texto da exceção na falha | E | **Resolvido**: view e rota removidas |
 | O5 | `generate_project_stats_ajax` é pública (200 para anônimo) | E | Aberto |
 | O6 | `allowUser` não tem `login_required`; com e-mail inexistente responde 500 (`DoesNotExist`) | E | Aberto |
 | O7 | `submitProjectTranslation` não exige login (anônimo → 500). Nem essa view nem `ProjectTranslate` (API) checam a regra de edição | E/C | Aberto |

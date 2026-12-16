@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
   <p>Olá, {{ username }}</p>
   <p>
@@ -6,7 +7,7 @@
   </p>
   <p>O objetivo é prevenir o uso da plataforma para outros fins que não sejam o suporte à ciência cidadã.</p>
   <p>Caso tenhamos alguma dúvida, entraremos em contato.</p>
-  <p>Se quiser entrar em contato conosco, escreva para civis@ibict.br.</p>
+  <p>Se quiser entrar em contato conosco, escreva para {% contact_email %}.</p>
   <p>Este é um e-mail automático, NÃO responda.</p>
   <p>Obrigada,</p>
   <p>Equipe Cívis</p>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load static %}
+{% load eucs_platform_tags %}
 {% load crispy_forms_tags %}
 {% load honeypot %}
 
@@ -27,7 +28,7 @@
 			<div class="mb-4">
 				<div class="p-3">
 					<h1 class="text-pink6">{% trans "Contact" %}</h1><br>
-					<p>{% trans "You can reach out by this form, or through the email: <a href='mailto:civis@ibict.br'>civis@ibict.br</a>" %}</p><br>
+					<p>{% contact_email as email %}{% blocktrans %}You can reach out by this form, or through the email: <a href='mailto:{{ email }}'>{{ email }}</a>{% endblocktrans %}</p><br>
 					<form method="post" autocomplete="off">
 						{% csrf_token %}
             {% render_honeypot_field "contact" %}

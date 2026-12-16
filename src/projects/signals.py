@@ -99,7 +99,7 @@ def notify_new_translation(sender, instance, action, reverse, model, pk_set, usi
                     'project_name': instance.name, 'project_url': f'{settings.DOMAIN}{project_url}',
                     'language': inlanguage
                 })
-                send_email(subject=subject, message=message, to=settings.EMAIL_CIVIS)
+                send_email(subject=subject, message=message, to=settings.EMAIL_CONTACT)
         except Exception as e:
             from eucs_platform.logger import log_message
             log_message(instance, f'Notify new translation error: {e}')

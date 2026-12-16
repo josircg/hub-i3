@@ -74,9 +74,6 @@ class ProjectQuerySet(QuerySet):
 class TopicQuerySet(TranslationBaseQuerySet):
     default_field = 'topic'
 
-    def topics_with_external_url(self):
-        return self.filter(external_url__isnull=False).order_by('topic')
-
     def topics_with_projects(self):
         """Returns a QuerySet of topics with projects."""
         projects = self.values_list('project', flat=True)

@@ -89,7 +89,7 @@ ignore = [
 # Limits calibrated by the largest existing case in the project, so preexisting structural debt
 # does not block commits while any function worse than it is still reported.
 max-branches = 27     # projects/api/serializers.py:163
-max-statements = 73   # projects/api/serializers.py:163 and projects/management/commands/populate_visao.py:244
+max-statements = 63   # projects/api/serializers.py:163
 max-returns = 7       # accounts/views.py:80
 
 [tool.ruff.format]

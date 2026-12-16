@@ -145,6 +145,6 @@ class Newsletter(models.Model):
         message = t.render(context)
         send_email(
             subject=self.title,
-            message=message, to=[subscriber.email], reply_to=settings.EMAIL_CIVIS,
+            message=message, to=[subscriber.email], reply_to=settings.EMAIL_CONTACT,
             headers=headers,
         )

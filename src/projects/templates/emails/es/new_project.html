@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 <p>Hola,</p>
 
@@ -13,7 +14,7 @@
 
 <p>Puede realizar actualizaciones o cambios en el perfil de este proyecto en cualquier momento accediendo a la sección Mis propuestas de su <a href="{{domain}}/users/me/">Área Personal</a> (véase la esquina superior derecha del menú de la plataforma).</p>
 
-<p>Si desea ponerse en contacto con nosotros, escríbanos a civis@ibict.br.</p>
+<p>Si desea ponerse en contacto con nosotros, escríbanos a {% contact_email %}.</p>
 <p>Este es un correo electrónico automático, NO responda.</p>
 
 <p>Gracias,</p>

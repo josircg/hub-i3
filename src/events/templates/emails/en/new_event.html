@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
  <p>Hi!</p>
  <p>
@@ -6,7 +7,7 @@
  </p>
  <p>This step aims to prevent the platform from being used for purposes other than supporting citizen science.</p>
  <p>Don’t worry, we will contact you if we have any questions.</p>
- <p>If you wish to contact us, write to civis@ibict.br.</p>
+ <p>If you wish to contact us, write to {% contact_email %}.</p>
  <p>This is an automatic email. Please DO NOT reply.</p>
  <p>Thank you,</p>
  <p>Cívis Team</p>

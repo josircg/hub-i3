@@ -406,28 +406,6 @@ a {
     height: 490px;
 }
 
-#mapaHome {
-    /* background: url(/static/site/img/mapa-interativo1x.png) no-repeat right;  */
-    background-color: #5BBABF;
-    padding: 50px;
-}
-
-#mapaHome #frame-visao iframe {
-    width: 100%;
-    height: 750px;
-}
-
-#mapaHome .title {
-    font-size: 2.5rem;
-    color: #ffffff;
-    display: block;
-}
-
-#mapaHome .subtitle {
-    font-size: 1.25rem;
-    color: #ffffff;
-}
-
 /* SOBRE */
 #div-sobre {
     padding-top: 55px;

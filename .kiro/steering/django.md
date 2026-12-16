@@ -55,8 +55,8 @@ Os settings ficam em `../../src/eucs_platform/settings`:
 - `production.py` — herda de `base`, template cacheado, Argon2 como password
   hasher, logging em arquivo, e estende `CRON_CLASSES` com
   `SendNewsLetterCronJob` e `SendNotConfirmedUsersCronJob`.
-- `local.env` — variáveis de ambiente (SECRET_KEY, banco, SMTP, chaves de API,
-  `VISAO_*`). **NÃO é versionado** (git-ignored); há `local.sample.env` /
+- `local.env` — variáveis de ambiente (SECRET_KEY, banco, SMTP, chaves de API).
+  **NÃO é versionado** (git-ignored); há `local.sample.env` /
   `local.sample.reference.env` de referência.
 
 **IMPORTANTE — settings:** o repositório versiona só `base.py` e `production.py`.
@@ -157,9 +157,6 @@ urls, views raiz, dashboard do admin).
   `base.py` (centro em `(-15.125159, -57.636719)`, zoom 3 — visão América do
   Sul), usado via `{% leaflet_map %}` nas páginas de organização/projeto.
 - **Editores de texto**: `django-ckeditor` (+ `ckeditor_uploader`).
-- **Integração Visão**: `eucs_platform/visao.py` (geoserver IBICT), configurada
-  por envs `VISAO_*`; consumida por `projects` (cron `UpdateVisaoCronJob`,
-  command `populate_visao`).
 - **Outros**: `django-countries` (`CountryField`, com override de `FK` →
   "Falkland Islands"), `django-crispy-forms` + `crispy-bootstrap3`,
   `django-simple-captcha`, `django-honeypot`, `django-cookie-law`,

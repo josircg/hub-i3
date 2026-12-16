@@ -1,3 +1,6 @@
 {% block html_body  %}
 <p>O usuário {{user}} fez cadastro na plataforma {{ site }}</p>
+{% if activation_failed %}
+<p><strong>Atenção:</strong> o e-mail de ativação não pôde ser enviado a este usuário (veja o erro no log do sistema). A conta continua inativa: reenvie a ativação (<code>POST /api/auth/users/resend_activation/</code>) ou ela será excluída em {{ ttl_days }} dia(s), quando o usuário poderá se cadastrar de novo.</p>
+{% endif %}
 {% endblock html_body %}

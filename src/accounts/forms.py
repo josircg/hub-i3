@@ -7,10 +7,30 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth import forms as authforms
 from django.contrib.auth.forms import AuthenticationForm
+from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
+from utilities.clean import normalize_orcid, validate_orcid
+
+from .services import get_user_by_email
+from .system_user import SYSTEM_USER_EMAIL
+
 User = get_user_model()
+
+
+def get_interface_language():
+    """The language of the current request as one of ``settings.TRANSLATED_LANGUAGES``.
+
+    A variant such as ``es-ar`` becomes ``es``; anything else falls back to ``settings.LANGUAGE_CODE``.
+    """
+    available = [code for code, _name in settings.TRANSLATED_LANGUAGES]
+    current = (translation.get_language() or '').lower()
+    for candidate in (current, current.split('-')[0]):
+        if candidate in available:
+            return candidate
+    return settings.LANGUAGE_CODE
 
 
 class LoginForm(AuthenticationForm):
@@ -37,13 +57,10 @@ class LoginForm(AuthenticationForm):
         username = self.cleaned_data.get('username')
         password = self.cleaned_data.get('password')
         if username is not None and password:
-            self.user_cache = authenticate(self.request, username=username, password=password)
+            user_temp = get_user_by_email(username)
+            self.user_cache = authenticate(
+                self.request, username=user_temp.email if user_temp else username, password=password)
             if self.user_cache is None:
-                try:
-                    user_temp = User.objects.get(email=username)
-                except User.DoesNotExist:
-                    user_temp = None
-
                 if user_temp is not None:
                     if not user_temp.is_active:
                         raise forms.ValidationError(
@@ -69,14 +86,21 @@ class LoginForm(AuthenticationForm):
 
 
 class SignupForm(authtoolsforms.UserCreationForm):
+    # Name of the django-honeypot field. The view (SignUpView) rejects the POST when it is missing or filled in.
+    HONEYPOT_FIELD_NAME = 'signup'
+
     language = forms.ChoiceField(
         label=_('Language'),
-        help_text=_('Select your preferred language to browse and receive emails from Cívis upon logging in.'),
+        help_text=_('Select your preferred language to browse and receive emails from Hub i3 upon logging in.'),
         choices=settings.TRANSLATED_LANGUAGES)
-    newsletter = forms.BooleanField(label=_('I want to receive the newsletter from Cívis'), required=False)
+    orcid = forms.CharField(label='', max_length=50, required=False)
+    newsletter = forms.BooleanField(label=_('I want to receive the newsletter from Hub i3'), required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.is_bound:
+            # Computed per request, not at import time. ``initial`` passed by the caller still wins.
+            self.fields["language"].initial = get_interface_language()
         self.helper = FormHelper()
         self.fields["email"].widget.input_type = "email"  # ugly hack
         self.fields["email"].label = ""
@@ -92,13 +116,40 @@ class SignupForm(authtoolsforms.UserCreationForm):
             HTML('<div class="m-4"></div>'),
             Field("language", placeholder=_("Enter your prefered language")),
             HTML('<div class="m-4"></div>'),
+            Field("orcid", placeholder=_("ORCID iD (optional), e.g. 0000-0002-1825-0097")),
+            HTML('<div class="m-4"></div>'),
             Field("password1", placeholder=_("Enter Password")),
             HTML('<div class="m-4"></div>'),
             Field("password2", placeholder=_("Re-enter Password")),
             HTML('<div class="m-4"></div>'),
             Field("newsletter"),
+            HTML(render_to_string('honeypot/honeypot_field.html', {
+                'fieldname': self.HONEYPOT_FIELD_NAME,
+                'value': getattr(settings, 'HONEYPOT_VALUE', ''),
+            })),
             StrictButton(_("Sign up"), css_class="btn btn-submit-account mt-3", type="Submit"),
         )
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        # The system user's e-mail is reserved even if its row is missing (it is recreated on demand)
+        if email == SYSTEM_USER_EMAIL or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                self.error_messages['duplicate_username'],
+                code='duplicate_username',
+                params={'username': User.USERNAME_FIELD},
+            )
+        return email
+
+    def clean_orcid(self):
+        """Optional. Accepts the iD or its orcid.org URL and returns the bare iD; only the format is checked."""
+        orcid = normalize_orcid(self.cleaned_data.get('orcid'))
+        if orcid and not validate_orcid(orcid):
+            raise forms.ValidationError(
+                _('Invalid ORCID. Use the format 0000-0000-0000-0000 (the last character may be an X).'),
+                code='invalid_orcid',
+            )
+        return orcid
 
 
 class PasswordChangeForm(authforms.PasswordChangeForm):

@@ -50,7 +50,7 @@ def new_organisation(request):
             send_email(
                 _('Your organisation "%s" was submitted!') % form.cleaned_data['name'],
                 render_to_string('emails/%s/new_organisation.html' % get_language(), context), to=to,
-                reply_to=settings.EMAIL_CIVIS
+                reply_to=settings.EMAIL_CONTACT
             )
 
             # Send e-mail in administrator language
@@ -58,7 +58,7 @@ def new_organisation(request):
                 send_email(
                     subject=_('Notification - New organisation "%s" submitted') % form.cleaned_data['name'],
                     message=render_to_string('emails/%s/notify_organisation.html' % settings.LANGUAGE_CODE, context),
-                    to=settings.EMAIL_CIVIS,
+                    to=settings.EMAIL_CONTACT,
                     reply_to=to
                 )
             return redirect('/organisation/' + str(organisation.id), {})

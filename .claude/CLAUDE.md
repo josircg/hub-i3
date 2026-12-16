@@ -45,18 +45,18 @@ Deploy em produção: gunicorn (`docs/hub_i3.service`, systemd) atrás de nginx 
 ## Configuração
 
 - Settings em `src/eucs_platform/settings/`: `base.py` (comum) é estendido por `production.py`. O `development.py` é um arquivo **customizado, local e não versionado** (está no `.gitignore`), criado pelo desenvolvedor: **se existir, use-o** em todo comando `manage.py` (`check`, `makemigrations`, `spectacular`, `runserver`…) com `DJANGO_SETTINGS_MODULE=eucs_platform.settings.development`. Sem ele, `manage.py` e `wsgi.py` usam `production` por padrão.
-- Configuração sensível (banco, e-mail, chaves, credenciais `VISAO_*`, `FEATURED_MGT`) vem de variáveis de ambiente lidas por `django-environ` a partir de `eucs_platform/settings/local.env`. Copie de `local.sample.reference.env` e edite. **Esse arquivo não é versionado**, e não é relido a quente: alterações exigem reiniciar o servidor.
+- Configuração sensível (banco, e-mail, chaves, `FEATURED_MGT`) vem de variáveis de ambiente lidas por `django-environ` a partir de `eucs_platform/settings/local.env`. Copie de `local.sample.reference.env` e edite. **Esse arquivo não é versionado**, e não é relido a quente: alterações exigem reiniciar o servidor.
 - Banco: **PostgreSQL + PostGIS** (engine `django.contrib.gis.db.backends.postgis`); requer GDAL/GEOS e a extensão `postgis`. `base.py` tem bloco específico para Windows (`OSGEO4W`). Passo a passo de instalação do banco e das fixtures iniciais em `docs/install-dev.md`.
-- O `CRON_CLASSES` base inclui `projects.cron.UpdateVisaoCronJob`, `utilities.cron.CleanExpiredCaptchaCronJob` e `utilities.cron.ClearSessions`; `production.py` acrescenta `contact.cron.SendNewsLetterCronJob` e `accounts.cron.SendNotConfirmedUsersCronJob`.
+- O `CRON_CLASSES` base inclui `utilities.cron.CleanExpiredCaptchaCronJob` e `utilities.cron.ClearSessions`; `production.py` acrescenta `contact.cron.SendNewsLetterCronJob` e `accounts.cron.SendNotConfirmedUsersCronJob`.
 
 ## Arquitetura
 
 Apps separados por domínio em `src/`, cada um com models/views/urls/admin/templates próprios. Ver `.kiro/steering/structure.md` para o detalhamento. Principais:
 
-- **Domínio**: `organisations`, `projects` (app mais complexo — cadastro, moderação, tradução, editores/convites, integração Visão), `platforms`, `resources`, `dossiers`, `authors`, `events`, `blog`, `digest` (newsletter), `contact`, `pages`.
+- **Domínio**: `organisations`, `projects` (app mais complexo — cadastro, moderação, tradução, editores/convites), `platforms`, `resources`, `dossiers`, `authors`, `events`, `blog`, `digest` (newsletter), `contact`, `pages`.
 - **Conta/usuário**: `accounts` e `profiles` sobre `django-authtools` (modelo de usuário por e-mail).
 - **Transversal**: `utilities` (tradução genérica via `AbstractTranslatedModel`/`Translation`, `Keyword`, crons, API) e `formats` (formatos de data/número por locale).
-- **`eucs_platform/`**: o projeto Django. Contém `settings/`, `urls.py` raiz, `visao.py` (integração com o mapa Visão do IBICT, usada por `projects`), `oidc_provider_settings.py`, `sitemaps.py`, `dashboard.py` (admin-tools), `context_processors.py`, `views.py` (home e páginas institucionais).
+- **`eucs_platform/`**: o projeto Django. Contém `settings/`, `urls.py` raiz, `oidc_provider_settings.py`, `sitemaps.py`, `dashboard.py` (admin-tools), `context_processors.py`, `views.py` (home e páginas institucionais).
 - **API / Auth externa**: Django REST Framework + Djoser; o projeto atua como **OpenID Connect provider** (`django-oidc-provider`) e expõe OAuth2 (`django-oauth-toolkit`). Docs de API via `drf-spectacular` (`/schema/`, `/swagger/`, `/redoc/`, só GET e só para logados; valide com `uv run manage.py spectacular --validate`). Subpackages `api/` por app.
 - **Moderação**: a maioria dos conteúdos (organizações, projetos, plataformas, recursos, eventos) passa por aprovação. Flags `approved`/`hidden`/`featured` são centrais; em listagens públicas mostre **só** conteúdo aprovado e não oculto (use os managers `approved_*`).
 

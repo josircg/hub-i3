@@ -94,15 +94,10 @@ sem saber em qual seção ele está.
 6. A home NÃO DEVE ter link para a lista de plataformas nem para `/users/`. As duas páginas continuam acessíveis
    apenas por URL direta (`/platforms`, `/users/`) e, no caso de usuários, pelos cartões de membros.
 
-### Requisito 6 — Mapa interativo (integração Visão)
-**User Story:** Como visitante, quero ver os projetos em um mapa temático, para comparar iniciativas por tópico.
-
-#### Critérios de Aceitação (EARS)
-1. SE `VISAO_USERNAME` está configurado ENTÃO O SISTEMA DEVE montar `visao_endpoint` e `project_topics` (tópicos com
-   `external_url`, ordenados pelo texto traduzido) e incluir `_mapa_interativo.html`.
-2. SE `VISAO_USERNAME` não está configurado ENTÃO O SISTEMA DEVE omitir o mapa (`visao_endpoint = None`,
-   `project_topics = []`).
-3. `compare_topics_endpoint` é sempre `None` (recurso desativado no código).
+### Requisito 6 — Mapa interativo (removido)
+O mapa temático do Visão foi removido da home: `_mapa_interativo.html`, o bloco em `home.html`, as variáveis
+`visao_endpoint`, `compare_topics_endpoint` e `project_topics`, os settings `VISAO_*` e o CSS `#mapaHome`. A home não
+consulta o Visão.
 
 ### Requisito 7 — Usuário autenticado
 **User Story:** Como usuário autenticado, quero ver minhas curtidas e meus favoritos nos cartões, para saber o que já

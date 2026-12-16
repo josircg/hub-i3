@@ -22,6 +22,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 
+from accounts.system_user import exclude_system_user
 from authors.models import Author
 from dossiers.models import Dossier
 from eucs_platform import send_email
@@ -300,14 +301,14 @@ def sendResourceEmail(id, request, isTrainingResource, form):
     send_email(
         subject=_('Your resource "%s" was submitted!') % form.cleaned_data['name'],
         message=render_to_string(f'emails/{get_language()}/new_resource.html', context), to=to,
-        reply_to=settings.EMAIL_CIVIS
+        reply_to=settings.EMAIL_CONTACT
     )
 
     with translation.override(settings.LANGUAGE_CODE):
         send_email(
             subject=_('Notification - New resource "%s" submitted') % form.cleaned_data['name'],
             message=render_to_string(f'emails/{settings.LANGUAGE_CODE}/notify_resource.html', context),
-            to=settings.EMAIL_CIVIS, reply_to=to
+            to=settings.EMAIL_CONTACT, reply_to=to
         )
 
 
@@ -345,7 +346,9 @@ def deleteResource(request, pk, isTrainingResource):
 
 
 def getOtherUsers(creator):
-    users = list(User.objects.all().exclude(is_superuser=True).exclude(id=creator.id).values_list('name', 'email'))
+    users = list(
+        exclude_system_user(User.objects.all()).exclude(is_superuser=True).exclude(id=creator.id)
+        .values_list('name', 'email'))
     return users
 
 

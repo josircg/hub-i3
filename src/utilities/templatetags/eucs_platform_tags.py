@@ -79,3 +79,9 @@ def strip_p(value):
     if not value:
         return value
     return P_TAG_RE.sub('', value)
+
+
+@register.simple_tag
+def contact_email():
+    """First contact address of the platform (``settings.EMAIL_CONTACT``)."""
+    return settings.EMAIL_CONTACT[0]

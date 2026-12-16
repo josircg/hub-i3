@@ -23,8 +23,7 @@ a "cola": settings, urls raiz, views da home, dashboard do admin e utilitários.
 - `dashboard.py` — dashboards customizados do `django-admin-tools`.
 - `cron.py` — cron jobs (`django_cron`).
 - `context_processors.py`, `logger.py`, `oidc_provider_settings.py`,
-  `sitemaps.py`, `utils.py`, `visao.py` (integração "Visão"/geoserver IBICT,
-  usada por `projects`), `wsgi.py`.
+  `sitemaps.py`, `utils.py`, `wsgi.py`.
 
 ## Apps locais
 
@@ -49,8 +48,7 @@ Além desses, há o módulo **`formats`**.
   `mainOrganisation`, `status`), além de `Status`/`Topic`/`ParticipationTask`
   (traduzíveis), `Keyword`, `FundingBody`, `ProjectPermission`,
   `FollowedProjects`. Views FBV + DRF em `api/` (ViewSets via `DefaultRouter`).
-  Depende de `organisations`, `utilities`. Management command:
-  `populate_visao`. Cron `UpdateVisaoCronJob`. Mapa leaflet em
+  Depende de `organisations`, `utilities`. Mapa leaflet em
   `project.html`/`project_form.html`.
 
 - **platforms** — plataformas de ciência cidadã. Cadastro/moderação com tradução
@@ -108,7 +106,10 @@ Além desses, há o módulo **`formats`**.
   ativação por e-mail, reset de senha, exclusão). Model: `ActivationTask`.
   Middleware `BruteForceProtectionMiddleware`. Views CBV sobre `authtools`/
   `braces` + classes de e-mail `djoser`. Rotas sob `app_name = "accounts"`.
-  Cron `SendNotConfirmedUsersCronJob` (só produção).
+  Crons `SendNotConfirmedUsersCronJob` e `DeleteNotConfirmedUsersCronJob` (só produção). `services.py`:
+  `delete_user_account` (exclusão reutilizável de usuários) e a seleção/exclusão de contas nunca confirmadas.
+  `system_user.py`: usuário de sistema (e-mail reservado `system@hub-i3.invalid`, inativo, criado pela migration `0002`)
+  que assina os `LogEntry` de `log_message` quando não há usuário.
 
 - **profiles** — perfil público/privado do usuário, área "me" (submissões,
   bookmarks, permissões de projeto, privacidade) e equipe. Models:
@@ -174,8 +175,7 @@ Além desses, há o módulo **`formats`**.
 - `signals.py`: events, organisations, projects, resources, profiles, dossiers,
   utilities.
 - `api/` (DRF): organisations, platforms, projects, resources.
-- `management/commands/`: contact (`send_newsletter`), projects
-  (`populate_visao`).
+- `management/commands/`: contact (`send_newsletter`).
 - `templatetags/`: utilities, projects, blog, organisations, dossiers.
 - `fixtures/`: projects (`topics`, `status`), resources (`categories`,
   `themes`, `audiences`).

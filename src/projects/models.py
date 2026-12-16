@@ -8,8 +8,6 @@ from django.utils.translation import gettext as _
 from django.utils.translation import pgettext_lazy
 from django_countries.fields import CountryField
 
-from eucs_platform import visao
-from eucs_platform.logger import log_message
 from organisations.models import Organisation
 from platforms.models import GeographicExtend
 from utilities.models import AbstractTranslatedModel
@@ -32,8 +30,6 @@ class Status(AbstractTranslatedModel):
 
 class Topic(AbstractTranslatedModel):
     topic = models.TextField(pgettext_lazy('project', 'Topic'))
-    external_url = models.CharField(max_length=100, null=True, blank=True)
-    updated = models.BooleanField(default=False)
 
     str_field = 'topic'
 
@@ -177,21 +173,6 @@ class Project(models.Model):
             self.approved = True
 
         super(Project, self).save(*args, **kwargs)
-        if self.approved and self.latitude and self.longitude and settings.VISAO_USERNAME:
-            for topic in self.topic.all():
-                topic.updated = False
-                topic.save()
-
-
-    def delete(self, *args, **kwargs):
-        if settings.VISAO_USERNAME:
-            try:
-                auth_header = visao.authenticate()
-                visao.delete_project(self, auth_header)
-            except Exception as e:
-                log_message(self, e)
-
-        super(Project, self).delete(*args, **kwargs)
 
     def cooperators_as_list(self):
         return self.projectpermission_set.cooperators_as_list(None)

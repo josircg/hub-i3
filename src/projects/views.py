@@ -31,6 +31,8 @@ from django.utils.translation import gettext as _
 from rest_framework import status
 
 from accounts.models import ActivationTask
+from accounts.services import get_user_by_email
+from accounts.system_user import exclude_system_user
 from dossiers.models import Dossier
 from eucs_platform import get_main_page, send_email, set_pages_and_get_object_list
 from eucs_platform.logger import log_message
@@ -120,7 +122,7 @@ def sendProjectEmail(pk, user):
                     'projectname': project.name,
                     'projectid': pk}),
                 reply_to=user_email,
-                to=settings.EMAIL_CIVIS,
+                to=settings.EMAIL_CONTACT,
                 bcc=bcc_list
             )
     except Exception as e:
@@ -381,7 +383,9 @@ def deleteProject(request, pk):
 
 
 def getOtherUsers(creator):
-    users = list(User.objects.all().exclude(is_superuser=True).exclude(id=creator.id).values_list('name', 'email'))
+    users = list(
+        exclude_system_user(User.objects.all()).exclude(is_superuser=True).exclude(id=creator.id)
+        .values_list('name', 'email'))
     return users
 
 
@@ -569,7 +573,9 @@ def allowUser(request):
     # Insert all
     users = users.split(',')
     for user in users:
-        fUser = User.objects.filter(email=user)[:1].get()
+        fUser = get_user_by_email(user)
+        if fUser is None:
+            raise Http404
         projectPermission = ProjectPermission(project=project, user=fUser)
         projectPermission.save()
 
@@ -661,7 +667,7 @@ def project_invite(request):
     Invite an editor to a project and send the invitation email.
 
     The invitation is only kept if the email is sent; otherwise it is rolled back and an error with the
-    contact addresses (``settings.EMAIL_CIVIS``) is returned.
+    contact addresses (``settings.EMAIL_CONTACT``) is returned.
     """
     project_obj = get_object_or_404(Project, pk=request.POST.get('project_id'))
 
@@ -679,7 +685,9 @@ def project_invite(request):
                 send_project_invite_email(project_obj, form.cleaned_data['email'], form.cleaned_data['user'])
         except Exception:
             logger.exception('Error sending project invitation email (project %s)', project_obj.pk)
-            links = format_html_join(', ', '<a href="mailto:{0}">{0}</a>', ((email,) for email in settings.EMAIL_CIVIS))
+            links = format_html_join(
+                ', ', '<a href="mailto:{0}">{0}</a>', ((email,) for email in settings.EMAIL_CONTACT)
+            )
             msg = mark_safe(conditional_escape(
                 _('Could not add a new editor. Please send an email to %(email)s reporting the problem.')
             ) % {'email': links})
@@ -712,9 +720,13 @@ def project_invitation(request, project_id):
         project_obj = project_permission.project
     except Http404:
         # Try to catch invitation sent to not registered users
-        get_object_or_404(
-            ActivationTask, email=request.user.email, task_module='projects.views', task_name='project_invitation'
-        )
+        # The invitation must be for this project: a user may have invitations to several projects, and one
+        # invitation must not open the others.
+        if not ActivationTask.objects.filter(
+            email__iexact=request.user.email, task_module='projects.views', task_name='project_invitation',
+            task_kwargs__project_id=project_id
+        ).exists():
+            raise Http404
         # Set project permission
         project_obj = get_object_or_404(Project, pk=project_id)
         project_obj.projectpermission_set.create(user=request.user, accepted=True)

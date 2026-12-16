@@ -74,7 +74,7 @@ que preciso.
 6. QUANDO o usuário `is_staff` salva O SISTEMA DEVE gravar as listas curadas escolhidas (`curatedList`); usuários comuns
    não alteram os grupos.
 7. QUANDO um recurso novo é criado por `saveResourceAjax` O SISTEMA DEVE enviar e-mail de confirmação ao autor e de
-   notificação à equipe (`EMAIL_CIVIS`); QUANDO é atualizado DEVE exibir a mensagem de sucesso.
+   notificação à equipe (`EMAIL_CONTACT`); QUANDO é atualizado DEVE exibir a mensagem de sucesso.
 8. SE o formulário traz `_save_and_indicate` ENTÃO O SISTEMA DEVE redirecionar para a seleção de dossiê.
 9. SE o formulário é inválido ENTÃO O SISTEMA DEVE responder 406 com os erros (`saveResourceAjax`).
 10. As páginas `newTrainingResource` e `editTrainingResource` DEVEM abrir e gravar com o `TrainingResourceForm`, que

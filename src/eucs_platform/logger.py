@@ -17,8 +17,9 @@
 import logging
 
 from django.contrib.admin.models import CHANGE, LogEntry
-from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
+
+from accounts.system_user import get_system_user
 
 
 class NewStyleLogMessage(object):
@@ -59,8 +60,8 @@ def log_message(instance, message, user=None, action_flag=None):
         action_flag = CHANGE
 
     if not user:
-        User = get_user_model()
-        user = User.objects.get_or_create(name='sys')[0]
+        # Found by its reserved e-mail, never by name (the name is free at sign-up)
+        user = get_system_user()
 
     LogEntry.objects.log_action(
         user_id=user.pk,

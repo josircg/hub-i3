@@ -15,7 +15,6 @@ bloco `splash` e as seções de resumo no bloco `list_of_items`. A busca global 
 | `src/templates/_subnavbar_finder.html` | `searchNav` e formulário de busca `#searchTop` (include compartilhado) |
 | `src/templates/_latest_{events,projects,resources,training_resources}.html` | Seções de resumo (cada `container-fluid` tem `id`) |
 | `src/templates/_latest_organisations.html` | Partial de organizações, hoje não incluído na home |
-| `src/templates/_mapa_interativo.html` | Mapa Visão (condicional) |
 | `src/templates/_subnavbar.html` | Versão antiga do `searchNav`; **não é incluída em nenhum template** |
 | `src/static/site/js/bootstrap-autocomplete.js` | Autocomplete do campo `#keywords` |
 
@@ -25,10 +24,9 @@ bloco `splash` e as seções de resumo no bloco `list_of_items`. A busca global 
    `get_page(request.GET.get('page'))`. O mesmo `page` vale para todos.
 3. Eventos: `approved_events().ongoing_events()` unido (`union(..., all=True)`) a `upcoming_events()`, ordenado por
    `-featured, start_date, end_date`.
-4. Se `VISAO_USERNAME` existe, monta `visao_endpoint` e `project_topics`; senão, `None` e `[]`.
-5. Se o usuário está autenticado, busca os ids de curtidas, projetos seguidos e recursos favoritados.
-6. Renderiza `home.html` com `isSearchPage=True` (habilita o formulário de busca no include).
-7. Para anônimos com idioma diferente do cookie, grava o cookie na resposta.
+4. Se o usuário está autenticado, busca os ids de curtidas, projetos seguidos e recursos favoritados.
+5. Renderiza `home.html` com `isSearchPage=True` (habilita o formulário de busca no include).
+6. Para anônimos com idioma diferente do cookie, grava o cookie na resposta.
 
 ## Contexto do template
 | Variável | Origem |
@@ -37,7 +35,6 @@ bloco `splash` e as seções de resumo no bloco `list_of_items`. A busca global 
 | `counterprojects`, `counterresources`, `countertresources`, `counterorganisations`, `counterPlatforms`, `counterUsers` | totais |
 | `total` | soma de contadores (ver observações) |
 | `filters` | `{'keywords': ''}` (valor inicial do campo de busca) |
-| `visao_endpoint`, `compare_topics_endpoint`, `project_topics` | integração Visão |
 | `project_likes`, `project_follows`, `resource_follows` | só para usuário autenticado |
 | `isSearchPage` | sempre `True` |
 

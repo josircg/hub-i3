@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 
 <p>Temos o prazer de informar que sua iniciativa <a href="{{ domain }}/project/{{ id }}">{{ name }}</a> foi aprovada.</p>
@@ -12,7 +13,7 @@
 <p>
   Para enviar o convite, <a href="{{ domain }}/project_permissions/{{ id }}/">clique aqui</a> ou acesse a página da iniciativa.
 </p>
-<p>Se tiver dúvidas ou quiser fazer sugestões, escreva para civis@ibict.br.</p>
+<p>Se tiver dúvidas ou quiser fazer sugestões, escreva para {% contact_email %}.</p>
 <p>Este é um e-mail automático, NÃO responda.</p>
 <p>Saudações,</p>
 <p>Equipe Cívis</p>

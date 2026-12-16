@@ -9,6 +9,9 @@ from django_cron import CronJobBase, Schedule
 
 from eucs_platform import send_email
 
+from .services import delete_unconfirmed_users
+from .system_user import exclude_system_user
+
 User = get_user_model()
 
 
@@ -18,7 +21,7 @@ class SendNotConfirmedUsersCronJob(CronJobBase):
     code = 'eucs_platform.send_not_confirmed_users'
 
     def do(self):
-        counter = User.objects.filter(last_login__isnull=True, is_active=False).count()
+        counter = exclude_system_user(User.objects.filter(last_login__isnull=True, is_active=False)).count()
 
         engine = engines['django']
 
@@ -42,5 +45,17 @@ class SendNotConfirmedUsersCronJob(CronJobBase):
         send_email(
             _('Users without registration confirmation'),
             template.render({'user_changelist': user_changelist, 'msg': msg}),
-            settings.EMAIL_CIVIS
+            settings.EMAIL_CONTACT
         )
+
+
+class DeleteNotConfirmedUsersCronJob(CronJobBase):
+    """Delete accounts whose e-mail was not confirmed within settings.UNCONFIRMED_ACCOUNT_TTL_DAYS days."""
+    RUN_EVERY_MINS = 60
+    schedule = Schedule(run_every_mins=RUN_EVERY_MINS)
+    code = 'eucs_platform.delete_not_confirmed_users'
+
+    def do(self):
+        deleted, failed = delete_unconfirmed_users()
+        # django_cron stores the returned text in CronJobLog.message
+        return f'{deleted} unconfirmed user(s) deleted, {failed} could not be deleted'

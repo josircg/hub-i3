@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 <p>Nos complace informarle que su proyecto <a href="{{domain}}/project/{{id}}">{{name}}</a> ha recibido una revisión de un miembro de la comunidad. </p>
 
@@ -5,7 +6,7 @@
 
 <p>También puedes responder a esta reseña en el mismo perfil de la iniciativa, utilizando el formulario de reseña.</p>
 <p>
-Si necesita ayuda, tiene preguntas o quiere hacer una sugerencia, escriba a civis@ibict.br.
+Si necesita ayuda, tiene preguntas o quiere hacer una sugerencia, escriba a {% contact_email %}.
 Este es un correo electrónico automatizado, NO responda.
 </p>
 

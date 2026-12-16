@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 <p>Hi!</p>
 
@@ -17,7 +18,7 @@
   You can update or edit the profile of this project at any time, simply access the section My Submissions in your <a href="{{domain}}/users/me/">Personal Area</a> (see the top right corner of the platform menu).
 </p>
 
-<p>If you wish to contact us, write to civis@ibict.br.</p>
+<p>If you wish to contact us, write to {% contact_email %}.</p>
 
 <p>This is an automatic email. Please DO NOT reply.</p>
 

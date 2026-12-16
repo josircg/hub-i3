@@ -54,20 +54,26 @@ msgid "Language"
 msgstr "Idioma"
 
 msgid ""
-"Select your preferred language to browse and receive emails from Cívis upon "
+"Select your preferred language to browse and receive emails from Hub i3 upon "
 "logging in."
 msgstr ""
 "Seleccione su idioma preferido para navegar y recibir correos electrónicos "
-"de Cívis al iniciar sesión."
+"de Hub i3 al iniciar sesión."
 
-msgid "I want to receive the newsletter from Cívis"
-msgstr "Quiero recibir el boletín de Cívis"
+msgid "I want to receive the newsletter from Hub i3"
+msgstr "Quiero recibir el boletín de Hub i3"
 
 msgid "Enter your first name and surname"
 msgstr "Nombre y apellidos"
 
 msgid "Enter your prefered language"
 msgstr "Ingres su idioma"
+
+msgid "ORCID iD (optional), e.g. 0000-0002-1825-0097"
+msgstr "ORCID iD (opcional), por ejemplo 0000-0002-1825-0097"
+
+msgid "Invalid ORCID. Use the format 0000-0000-0000-0000 (the last character may be an X)."
+msgstr "ORCID inválido. Use el formato 0000-0000-0000-0000 (el último carácter puede ser una X)."
 
 msgid "Re-enter Password"
 msgstr "Ingrese de nuevo su contraseña"
@@ -142,22 +148,83 @@ msgstr "Descripción de la tarea"
 msgid "Almost done!"
 msgstr "¡Casi terminado!"
 
+#, python-format
+msgid "Email address used: <strong>%(signup_email)s</strong>"
+msgstr "Dirección de correo electrónico utilizada: <strong>%(signup_email)s</strong>"
+
 msgid ""
 "We sent you an email to confirm your registration. Please, check your inbox "
-"and follow the instructions to finish the process. We sent you an email to "
-"confirm your registration. Please, check your inbox and follow the "
-"instructions to finish the process. If you do not receive the message, "
-"please contact "
+"and follow the instructions to finish the process. If you do not receive the "
+"message, please contact "
 msgstr ""
 "Te hemos enviado un correo electrónico para confirmar tu inscripción. Por "
 "favor, revisa tu bandeja de entrada y sigue las instrucciones para finalizar "
 "el proceso. Si no recibe el mensaje, comuníquese con "
 
+msgid "Your account was created, but we could not send the activation email."
+msgstr "Su cuenta fue creada, pero no pudimos enviar el correo electrónico de activación."
+
+#, python-format
+msgid ""
+"To receive it, please <a href=\"%(contact_url)s\">contact Hub i3</a> and tell "
+"us the email address you used, and we will send it again."
+msgstr "Para recibirlo, <a href=\"%(contact_url)s\">póngase en contacto con Hub i3</a> e indique la dirección de correo electrónico que utilizó, y se lo enviaremos de nuevo."
+
+#, python-format
+msgid ""
+"Or wait %(counter)s day and sign up again with the same email address: "
+"accounts that are not confirmed within this period are deleted and the "
+"address becomes available again."
+msgid_plural ""
+"Or wait %(counter)s days and sign up again with the same email address: "
+"accounts that are not confirmed within this period are deleted and the "
+"address becomes available again."
+msgstr[0] "O espere %(counter)s día y vuelva a registrarse con la misma dirección de correo electrónico: las cuentas que no se confirman dentro de este plazo se eliminan y la dirección vuelve a estar disponible."
+msgstr[1] "O espere %(counter)s días y vuelva a registrarse con la misma dirección de correo electrónico: las cuentas que no se confirman dentro de este plazo se eliminan y la dirección vuelve a estar disponible."
+
 msgid "Activation link invalid or expired!"
 msgstr "Enlace de activación no válido o caducado"
 
+#, python-format
+msgid ""
+"A new account must be confirmed with the activation link within %(counter)s "
+"day: after that it is deleted. If that happened, <a href=\"%(signup_url)s\">"
+"sign up again</a> with the same email address. If you have already confirmed "
+"your email, <a href=\"%(login_url)s\">log in</a>."
+msgid_plural ""
+"A new account must be confirmed with the activation link within %(counter)s "
+"days: after that it is deleted. If that happened, <a href=\"%(signup_url)s\">"
+"sign up again</a> with the same email address. If you have already confirmed "
+"your email, <a href=\"%(login_url)s\">log in</a>."
+msgstr[0] "Una cuenta nueva debe confirmarse con el enlace de activación en un plazo de %(counter)s día: pasado ese plazo se elimina. Si eso ocurrió, <a href=\"%(signup_url)s\">regístrese de nuevo</a> con la misma dirección de correo electrónico. Si ya confirmó su correo electrónico, <a href=\"%(login_url)s\">inicie sesión</a>."
+msgstr[1] "Una cuenta nueva debe confirmarse con el enlace de activación en un plazo de %(counter)s días: pasado ese plazo se elimina. Si eso ocurrió, <a href=\"%(signup_url)s\">regístrese de nuevo</a> con la misma dirección de correo electrónico. Si ya confirmó su correo electrónico, <a href=\"%(login_url)s\">inicie sesión</a>."
+
 msgid "Go back to home"
 msgstr "Volver a la página de inicio"
+
+msgid "Delete account"
+msgstr "Eliminar cuenta"
+
+msgid "Are you sure you want to delete your account? This cannot be undone."
+msgstr "¿Está seguro de que desea eliminar su cuenta? Esta acción no se puede deshacer."
+
+msgid "The following will be permanently deleted: your account and profile, the events, organisations, platforms and resources you created, your bookmarks, likes and follows, and your newsletter subscription."
+msgstr "Se eliminarán de forma definitiva: su cuenta y su perfil, los eventos, organizaciones, plataformas y recursos que usted creó, sus favoritos, me gusta y seguimientos, y su suscripción al boletín."
+
+msgid "An account that registered projects cannot be deleted. In that case, please contact the Hub i3 team."
+msgstr "Una cuenta que registró proyectos no se puede eliminar. En ese caso, póngase en contacto con el equipo de Hub i3."
+
+msgid "Yes, delete my account"
+msgstr "Sí, eliminar mi cuenta"
+
+msgid "Your account cannot be deleted because you registered projects. Please contact the Hub i3 team."
+msgstr "Su cuenta no se puede eliminar porque usted registró proyectos. Póngase en contacto con el equipo de Hub i3."
+
+msgid "Your account cannot be deleted because other content depends on it. Please contact the Hub i3 team."
+msgstr "Su cuenta no se puede eliminar porque otros contenidos dependen de ella. Póngase en contacto con el equipo de Hub i3."
+
+msgid "Your account has been deleted."
+msgstr "Su cuenta ha sido eliminada."
 
 msgid "Thanks, you are in"
 msgstr "Gracias, está dentro."
@@ -199,7 +266,10 @@ msgstr ""
 "hacemos de las <a href='/privacy#cookies'>cookies</a>."
 
 msgid "Account created successfully"
-msgstr "Cuenta creada"
+msgstr "Registro realizado con éxito"
+
+msgid "Too many sign-ups from your network. Please try again later."
+msgstr "Demasiados registros desde su red. Inténtelo de nuevo más tarde."
 
 msgid ""
 "Your password has been changed, therefore you have been logged out. Please "
@@ -365,10 +435,10 @@ msgstr "Contacto"
 
 msgid ""
 "You can reach out by this form, or through the email: <a href='mailto:"
-"civis@ibict.br'>civis@ibict.br</a>"
+"%(email)s'>%(email)s</a>"
 msgstr ""
 "Puede ponerse en contacto mediante este formulario o a través del correo "
-"electrónico: <a href='mailto:civis@ibict.br'>civis@ibict.br</a>"
+"electrónico: <a href='mailto:%(email)s'>%(email)s</a>"
 
 msgid "Refresh captcha"
 msgstr "Actualizar captcha"
@@ -2741,15 +2811,6 @@ msgstr "Formación"
 
 msgid "See all training resources"
 msgstr "Ver todos los recursos de formación"
-
-msgid "Project map"
-msgstr "Mapa de proyectos"
-
-msgid "Select topic"
-msgstr "Seleccionar tema"
-
-msgid "All topics"
-msgstr "Todos los temas"
 
 msgid "zoom_in"
 msgstr "Acercar"

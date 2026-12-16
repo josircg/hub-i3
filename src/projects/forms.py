@@ -12,6 +12,7 @@ from geopy.exc import GeocoderServiceError
 from geopy.geocoders import Nominatim
 
 from accounts.models import ActivationTask
+from accounts.services import get_user_by_email
 from eucs_platform.logger import log_message
 from organisations.models import Organisation
 from platforms.models import GeographicExtend
@@ -401,9 +402,8 @@ class InviteProjectForm(forms.Form):
         project_id = cleaned_data.get('project_id')
         # email is required, but final user don't want "*" (from crispy) only in this field!
         if email:
-            try:
-                user = USER.objects.get(email=email)
-
+            user = get_user_by_email(email)
+            if user is not None:
                 if user.pk == self.data['current_user'].pk:
                     self.add_error('email', _("You can't invite yourself"))
 
@@ -414,8 +414,7 @@ class InviteProjectForm(forms.Form):
                     self.add_error('email', _('User already accepted invite for this project'))
 
                 cleaned_data['user'] = user
-
-            except USER.DoesNotExist:
+            else:
                 cleaned_data['user'] = None
         else:
             self.add_error('email', self.fields['email'].default_error_messages['required'])
@@ -429,7 +428,7 @@ class InviteProjectForm(forms.Form):
         else:
             # Create a task to be executed after user activation.
             ActivationTask.objects.update_or_create(
-                email=self.cleaned_data['email'],
+                email=self.cleaned_data['email'].strip().lower(),
                 defaults={
                     'task_module': 'projects.views', 'task_name': 'project_invitation',
                     'task_kwargs': {'project_id': self.cleaned_data['project_id']},

@@ -15,6 +15,9 @@ from django.utils.translation import gettext_lazy as _
 from eucs_platform import send_email
 from eucs_platform.logger import log_message
 
+from .ratelimit import get_client_ip
+from .services import get_user_by_email
+
 User = get_user_model()
 logger = logging.getLogger("django.request")
 
@@ -51,40 +54,33 @@ class BruteForceProtectionMiddleware:
             return self.get_response(request)
 
     def get_client_ip(self, request):
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0]
-        else:
-            ip = request.META.get('REMOTE_ADDR')
-        return ip
+        return get_client_ip(request)
 
     def deactivate_user(self, request):
-        try:
-            username = request.POST.get('username')
-            user = User.objects.get(**{User.USERNAME_FIELD: username})
+        user = get_user_by_email(request.POST.get('username'))
+        if user is None:
+            return
 
-            if user.is_active:
-                user.is_active = False
-                user.save()
-                user_email = getattr(user, User.get_email_field_name())
+        if user.is_active:
+            user.is_active = False
+            user.save()
+            user_email = getattr(user, User.get_email_field_name())
 
-                log_message(user, _('User blocked due to too many login attempts'))
-                # Send reset password e-mail
-                context = {
-                    'token': default_token_generator.make_token(user),
-                    'uid': urlsafe_base64_encode(force_bytes(user.pk)),
-                    'PASSWORD_RESET_TIMEOUT_HOURS': settings.PASSWORD_RESET_TIMEOUT // 3600,
-                    'domain': settings.DOMAIN,
-                    'user': user
-                }
-                subject = _('Password Reset: User blocked due to too many login attempts')
-                template = 'accounts/emails/%s/blocked-user-password-reset.html' % get_language()
-                message = render_to_string(template, context)
-                send_email(subject=subject, message=message, to=[user_email])
-            else:
-                # Send a warning to administrators
-                logger.exception(_('Blocked user trying to login'), extra={'request': request})
+            log_message(user, _('User blocked due to too many login attempts'))
+            # Send reset password e-mail
+            context = {
+                'token': default_token_generator.make_token(user),
+                'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+                'PASSWORD_RESET_TIMEOUT_HOURS': settings.PASSWORD_RESET_TIMEOUT // 3600,
+                'domain': settings.DOMAIN,
+                'user': user
+            }
+            subject = _('Password Reset: User blocked due to too many login attempts')
+            template = 'accounts/emails/%s/blocked-user-password-reset.html' % get_language()
+            message = render_to_string(template, context)
+            send_email(subject=subject, message=message, to=[user_email])
+        else:
+            # Send a warning to administrators
+            logger.exception(_('Blocked user trying to login'), extra={'request': request})
 
-            messages.warning(request, _('Too many login attempts. User has been blocked.'))
-        except User.DoesNotExist:
-            pass
+        messages.warning(request, _('Too many login attempts. User has been blocked.'))

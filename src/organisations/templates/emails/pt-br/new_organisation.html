@@ -1,3 +1,4 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
   <p>Olá, {{ username }}</p>
   <p>
@@ -10,7 +11,7 @@
   <p>Se estiver tudo ok, você receberá um aviso de que a organização foi aprovada e encontra-se publicada na plataforma.</p>
   <p>Você pode fazer atualizações ou alterações no perfil da organização a qualquer momento acessando a seção Minhas submissões
     na sua <a href="{{ domain }}{% url 'profiles:show_self' %}">Área Pessoal</a> (veja o canto superior direito do menu da plataforma).</p>
-  <p>Se quiser falar conosco, escreva para civis@ibict.br.</p>
+  <p>Se quiser falar conosco, escreva para {% contact_email %}.</p>
   <p>Este é um e-mail automático, NÃO responda.</p>
   <p>Saudações,</p>
   <p>Equipe Cívis</p>

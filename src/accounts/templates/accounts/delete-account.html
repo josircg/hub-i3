@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ block.super }}{% translate "Delete account" %}{% endblock %}
+{% block list_of_items %}
+<div class="container mt-5">
+  <div class="row">
+    <div class="container d-flex justify-content-center">
+      <div class="col-lg-6 col-12">
+        <div class="mb-4 mt-5">
+          <h3 class="d-flex justify-content-center">{% translate "Delete account" %}</h3>
+          <div class="card-text p-3 form-accounts">
+            <p>{% translate "Are you sure you want to delete your account? This cannot be undone." %}</p>
+            <p>{% translate "The following will be permanently deleted: your account and profile, the events, organisations, platforms and resources you created, your bookmarks, likes and follows, and your newsletter subscription." %}</p>
+            <p>{% translate "An account that registered projects cannot be deleted. In that case, please contact the Hub i3 team." %}</p>
+            <form method="post" action="{% url 'accounts:delete' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-submit-account mt-3">{% translate "Yes, delete my account" %}</button>
+              <a class="btn btn-my-outline-darkBlue mt-3" href="{% url 'profiles:show_self' %}">{% translate "Cancel" %}</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock list_of_items %}

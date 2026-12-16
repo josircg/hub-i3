@@ -230,6 +230,9 @@ DATABASES = {
         'PASSWORD': env("DATABASE_PASSWORD"),
         'HOST': env('DATABASE_HOST'),
         'PORT': '5432',
+        # Optional. By default Django creates "test_<NAME>". Set DATABASE_TEST_NAME when the user cannot create
+        # databases, and run "manage.py test --keepdb" so that this database is reused instead of dropped.
+        'TEST': {'NAME': env('DATABASE_TEST_NAME', default=None)},
     }
 }
 
@@ -323,8 +326,8 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # AWS_SES_REGION_NAME = env('AWS_SES_REGION_NAME')
 # AWS_SES_REGION_ENDPOINT = env('AWS_SES_REGION_ENDPOINT')
 
-SITE_NAME = 'HUB 3I'
-EMAIL_CIVIS = env.list('EMAIL_CIVIS', default=['civis@ibict.br'])
+SITE_NAME = 'HUB I3'
+EMAIL_CONTACT = env.list('EMAIL_CONTACT', default=['civis@ibict.br'])
 EMAIL_RECIPIENT_LIST = env.list('EMAIL_RECIPIENT_LIST', default=['civis@apps.ibict.br'])
 EMAIL_CONTACT_RECIPIENT_LIST = env.list('EMAIL_CONTACT_RECIPIENT_LIST', default=['civis@apps.ibict.br'])
 EMAIL_TAG = env('EMAIL_TAG')
@@ -332,11 +335,6 @@ HOST = env('HOST')
 DOMAIN = env('DOMAIN')
 USE_GUIDE = env('USE_GUIDE')
 
-VISAO_USERNAME = env('VISAO_USERNAME')
-VISAO_PASSWORD = env('VISAO_PASSWORD')
-VISAO_GROUP = env('VISAO_GROUP')
-VISAO_LAYER = env('VISAO_LAYER')
-VISAO_URL = env('VISAO_URL')
 
 # Debug Options
 DEBUG = env('DEBUG')
@@ -400,6 +398,16 @@ DJOSER = {
         'password_reset': 'accounts.email.PasswordResetEmail',
     },
     'SEND_ACTIVATION_EMAIL': True,
+    # Sign-up through the API is closed to the public (djoser default is AllowAny): only staff can create users here.
+    # Visitors sign up through /signup/, which has the honeypot and the per-IP limit.
+    'PERMISSIONS': {
+        'user_create': ['rest_framework.permissions.IsAdminUser'],
+        # djoser uses this slot for reset_password (public) and resend_activation (staff only)
+        'password_reset': ['accounts.permissions.PasswordResetOrStaffResendActivation'],
+    },
+    'SERIALIZERS': {
+        'user_create': 'accounts.serializers.UserCreateSerializer',
+    },
 }
 
 # OPENID
@@ -467,7 +475,6 @@ CKEDITOR_CONFIGS = {
 
 # https://django-cron.readthedocs.io/en/latest/introduction.html
 CRON_CLASSES = [
-    "projects.cron.UpdateVisaoCronJob",
     "utilities.cron.CleanExpiredCaptchaCronJob",
     "utilities.cron.ClearSessions",
 ]
@@ -490,5 +497,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 BRUTE_FORCE_THRESHOLD = 4
 # User failed attempts cache timeout
 BRUTE_FORCE_TIMEOUT = 600
+# Accounts whose e-mail is not confirmed within this many days are deleted
+# (accounts.cron.DeleteNotConfirmedUsersCronJob)
+UNCONFIRMED_ACCOUNT_TTL_DAYS = env.int('UNCONFIRMED_ACCOUNT_TTL_DAYS', default=2)
+
+# Sign-up limit per client IP (web form /signup/ and POST /api/auth/users/): at most SIGNUP_RATE_LIMIT_MAX completed
+# sign-ups within SIGNUP_RATE_LIMIT_WINDOW seconds (default 5 per hour). 0 disables the limit. The counter lives in the
+# default cache (accounts.ratelimit)
+SIGNUP_RATE_LIMIT_MAX = env.int('SIGNUP_RATE_LIMIT_MAX', default=5)
+SIGNUP_RATE_LIMIT_WINDOW = env.int('SIGNUP_RATE_LIMIT_WINDOW', default=3600)
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000

@@ -93,7 +93,7 @@ def sendPlatformEmail(id, request, form):
         message=render_to_string(f'emails/{get_language()}/new_platform.html',
                                  {"domain": settings.DOMAIN, 'submissionName': form.cleaned_data['name'],
                                   'username': request.user.name}),
-        reply_to=settings.EMAIL_CIVIS, to=to
+        reply_to=settings.EMAIL_CONTACT, to=to
     )
 
     # NOTIFICAÇÃO
@@ -104,7 +104,7 @@ def sendPlatformEmail(id, request, form):
                                      {"platformid": id, "domain": settings.DOMAIN,
                                       'submissionName': form.cleaned_data['name'],
                                       'username': request.user.name}),
-            reply_to=to, to=settings.EMAIL_CIVIS
+            reply_to=to, to=settings.EMAIL_CONTACT
         )
 
 

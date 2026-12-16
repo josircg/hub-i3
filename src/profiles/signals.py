@@ -12,7 +12,8 @@ def create_profile_handler(sender, instance, created, **kwargs):
     profile_cls = django_apps.get_model("profiles", "Profile")
     profile = profile_cls(user=instance)
     profile.save()
-    logger.info("New user profile for {} created".format(instance))
+    # Only the id: the name and the e-mail address are personal data and must not go to the log file
+    logger.info("New user profile for user id=%s created", instance.pk)
 
 
 def add_search_index(sender, instance, created, **kwargs):

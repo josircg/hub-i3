@@ -1,9 +1,10 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 
 <p>Hello, {{ user.name }}</p>
 
 <p>
- Thank you for registering to be part of the Cívis Citizen Science platform community.<br>
+ Thank you for registering to be part of the Hub i3 Citizen Science platform community.<br>
  Your registration is almost complete. As a last step, please confirm your email address by clicking on the
  <a href="{{ domain }}{% url 'accounts:activate' uidb64=uid token=token %}">activation link</a>, or copy and paste the link below into your browser.
 </p>
@@ -13,13 +14,16 @@
 </p>
 
 <p>
- If you have not registered on Cívis, please ignore this message or write to civis@ibict.br to let us know. This is an automatic email. Please DO NOT reply.
+ The link is valid for {{ valid_days }} day{{ valid_days|pluralize }}.{% if unconfirmed %} After that, the registration that was not confirmed is deleted and you can sign up again with the same email address.{% endif %}
+</p>
+<p>
+ If you have not registered on Hub i3, please ignore this message or write to {% contact_email %} to let us know. This is an automatic email. Please DO NOT reply.
 </p>
 
 <p>
  Your email will always remain private to the community, and we will only send you notices like this unless you explicitly choose to make this information public in the future.
 </p>
 
-<p>Thank you, <br>Cívis Team</p>
+<p>Thank you, <br>Hub i3 Team</p>
 
 {% endblock html_body %}

@@ -141,14 +141,14 @@ def sendEventEmail(event_id, request, form):
         send_email(
             subject=_('Your event "%s" was submitted!') % form.cleaned_data['title'],
             message=render_to_string(f'emails/{get_language()}/new_event.html', context), to=to,
-            reply_to=settings.EMAIL_CIVIS
+            reply_to=settings.EMAIL_CONTACT
         )
 
         with translation.override(settings.LANGUAGE_CODE):
             send_email(
                 subject=_('Notification - New event "%s" submitted') % form.cleaned_data['title'],
                 message=render_to_string(f'emails/{settings.LANGUAGE_CODE}/notify_event.html', context),
-                reply_to=to, to=settings.EMAIL_CIVIS
+                reply_to=to, to=settings.EMAIL_CONTACT
             )
     except Exception as e:
         log_message(event, f'sendEventEmail error: {e}')

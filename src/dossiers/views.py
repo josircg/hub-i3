@@ -242,7 +242,7 @@ def dossier_select(request, ctype_id, object_id):
                         curator = dossier_curator.curator
                         send_dossier_select_email([curator.email], curator.profile.language, dossier, obj)
 
-                    send_dossier_select_email(settings.EMAIL_CIVIS, settings.LANGUAGE_CODE, dossier, obj)
+                    send_dossier_select_email(settings.EMAIL_CONTACT, settings.LANGUAGE_CODE, dossier, obj)
                 else:
                     messages.warning(
                         request,

@@ -1,9 +1,10 @@
+{% load eucs_platform_tags %}
 {% block html_body  %}
 
 <p>Olá, {{ user.name }}</p>
 
 <p>
-    Agradecemos por se registrar para fazer parte da comunidade da plataforma de Ciência Cidadã Cívis.<br>
+    Agradecemos por se registrar para fazer parte da comunidade da plataforma de Ciência Cidadã Hub i3.<br>
     Seu cadastro está quase pronto. Para concluí-lo, confirme o seu endereço de e-mail clicando no
     <a href="{{domain}}{% url 'accounts:activate' uidb64=uid token=token %}">link de ativação</a>, ou copie e cole o link abaixo no seu navegador.
 </p>
@@ -13,14 +14,17 @@
 </p>
 
 <p>
-    Caso você não tenha se cadastrado na Cívis, ignore esta mensagem ou escreva para civis@ibict.br e nos informe. Este é um e-mail automático, NÃO responda.
+    O link é válido por {{ valid_days }} dia{{ valid_days|pluralize }}.{% if unconfirmed %} Depois disso, o cadastro não confirmado é excluído e você poderá se cadastrar de novo com o mesmo e-mail.{% endif %}
+</p>
+<p>
+    Caso você não tenha se cadastrado no Hub i3, ignore esta mensagem ou escreva para {% contact_email %} e nos informe. Este é um e-mail automático, NÃO responda.
 </p>
 
 <p>
     Seu e-mail permanecerá sempre privado para a comunidade, e será usado apenas para que possamos enviar alertas como este, a menos que você opte explicitamente por divulgá-lo futuramente.
 </p>
 
-<p>Obrigada,<br>Equipe Cívis </p>
+<p>Obrigada,<br>Equipe Hub i3 </p>
 
 
 {% endblock html_body %}

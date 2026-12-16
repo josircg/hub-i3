@@ -20,7 +20,7 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 **User Story:** Como visitante, quero criar uma conta, ativá-la por e-mail e gerenciar meu acesso (login, logout, troca e redefinição de senha, exclusão), para participar da plataforma com segurança.
 
 #### Critérios de Aceitação (EARS)
-1. QUANDO um visitante submete o formulário de cadastro (`signup`) O SISTEMA DEVE criar o usuário com `is_active = False`, gravar no perfil o ORCID e o idioma informados e enviar um e-mail de ativação (`send_new_user_email`), exibindo a página de confirmação de e-mail.
+1. QUANDO um visitante submete o formulário de cadastro (`signup`) O SISTEMA DEVE criar o usuário com `is_active = False`, gravar no perfil o idioma informado e enviar um e-mail de ativação (`send_new_user_email`), exibindo a página de confirmação de e-mail. O formulário tem o campo ORCID, opcional, conferido só quanto ao formato; detalhes em `.kiro/specs/signup/`.
 2. SE o visitante marcou a opção de newsletter no cadastro ENTÃO O SISTEMA DEVE inscrever o nome e e-mail informados como assinante (`Subscriber.objects.subscribe(..., valid=True)`).
 3. QUANDO o usuário acessa o link de ativação (`activate/<uidb64>/<token>/`) com token válido O SISTEMA DEVE marcar `is_active = True`, autenticar o usuário, enviar o e-mail de boas-vindas (exceto quando o parâmetro `reactivate` está presente) e executar eventual `ActivationTask` pendente associada ao e-mail.
 4. QUANDO o login é bem-sucedido O SISTEMA DEVE ativar o idioma do perfil do usuário e, se "lembrar-me" estiver marcado, estender a expiração da sessão (padrão 30 dias, `KEEP_LOGGED_DURATION`).
@@ -43,7 +43,7 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 #### Critérios de Aceitação (EARS)
 1. QUANDO o usuário acessa `users/me/` e sub-rotas O SISTEMA DEVE exibir suas submissões, favoritos (bookmarks), recursos, projetos seguidos, organizações, permissões de projeto, estatísticas (`my_stats`) e dossiês (`my_dossiers`).
 2. O perfil DEVE armazenar foto, título, bio, áreas de interesse, ORCID, Lattes ID, idioma preferido, país e organizações associadas.
-3. SE o campo ORCID for preenchido com valor inválido ENTÃO O SISTEMA DEVE recusar o salvamento (`validate_orcid` lança `ValidationError`).
+3. SE o campo ORCID for preenchido com valor inválido ENTÃO O SISTEMA DEVE recusar o salvamento (`validate_orcid` lança `ValidationError`). A conferência é só de formato e dígito verificador, sem consulta ao orcid.org.
 4. ENQUANTO `profileVisible` for `False` (padrão) O SISTEMA DEVE manter o perfil fora da listagem pública de membros; QUANDO `profileVisible` for `True` O SISTEMA DEVE listar o usuário como membro visível (ex.: em organizações).
 5. QUANDO o usuário altera suas preferências de privacidade (`updatePrivacy`) O SISTEMA DEVE persistir `profileVisible`, `contentVisible` e a inscrição no digest.
 6. QUANDO um visitante acessa `users/<slug>/` O SISTEMA DEVE exibir o perfil público via `slug` (UUID), e `users/` DEVE oferecer busca de usuários.
@@ -71,7 +71,7 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 5. QUANDO um usuário autenticado curte (`like_project_ajax`) ou segue (`setFollowedProject`) um projeto O SISTEMA DEVE alternar o registro (`Likes`/`FollowedProjects`), ajustar contadores e estatísticas diárias, e no "seguir" enviar e-mail ao criador no idioma dele.
 6. QUANDO o criador (ou alguém com permissão) convida um editor (`project_invite`) O SISTEMA DEVE enviar e-mail de convite; para e-mail já registrado cria `ProjectPermission` (aceito ao acessar `project_invitation`), e para e-mail não registrado cria uma `ActivationTask` a executar na ativação da conta.
 7. QUANDO um usuário `is_staff` aprova (`approve_project`), oculta (`setHidden`) ou destaca (`setFeatured`) um projeto O SISTEMA DEVE atualizar os campos correspondentes e registrar log; e SOMENTE superusuários podem excluir projetos (`deleteProject`).
-8. QUANDO qualquer usuário aciona `downloadProjects` O SISTEMA DEVE exportar os projetos aprovados com coordenadas em CSV (formato de camada compatível com a integração "Visão").
+8. QUANDO qualquer usuário aciona `downloadProjects` O SISTEMA DEVE exportar os projetos aprovados com coordenadas em CSV (formato de camada).
 
 ### Requisito 6 — Plataformas de ciência cidadã
 **User Story:** Como submetedor de conteúdo, quero cadastrar plataformas de ciência cidadã com abrangência geográfica e países, para divulgá-las após ativação/moderação.
@@ -169,13 +169,8 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 4. O SISTEMA DEVE oferecer provedor OAuth2 (`/o/`, oauth2_provider) e OpenID Connect (`/openid/`, oidc_provider).
 5. O SISTEMA DEVE suportar renderização de respostas de API em CSV: `utilities.renderers.CSVRenderer` (baseado em `rest_framework_csv`) é registrado globalmente em `REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES']` (`settings/base.py`), ao lado de `JSONRenderer`, valendo para todas as views DRF que não definam `renderer_classes`. Nenhum `api/` de app define renderer próprio; portanto todos os endpoints da API aceitam CSV via negociação de conteúdo.
 
-### Requisito 15 — Integração "Visão" / Geoserver (mapas de projetos)
-**User Story:** Como administrador, quero integrar os projetos georreferenciados ao serviço "Visão"/Geoserver, para exibir e comparar iniciativas em mapas temáticos.
-
-#### Critérios de Aceitação (EARS)
-1. SE `VISAO_USERNAME` estiver configurado ENTÃO O SISTEMA DEVE montar na home os endpoints de visualização por grupo/camada e os tópicos de projeto com `external_url`; caso contrário O SISTEMA DEVE omitir esses elementos.
-2. QUANDO um projeto aprovado com latitude/longitude é salvo e `VISAO_USERNAME` está configurado O SISTEMA DEVE marcar os tópicos relacionados como `updated = False` para resincronização. O `save()` de `Project` NÃO envia nada ao Visão (a chamada a `visao.save_project` está comentada); o envio é feito de forma assíncrona pelo cron `projects.cron.UpdateVisaoCronJob` (a cada 5 minutos, código `eucs_platform.update_visao`), que executa `populate_visao --update` (`update_all`): se não há tópicos com `updated = False` nada é feito; caso contrário atualiza a camada geral (`VISAO_LAYER`) com todos os projetos aprovados e cria/atualiza o dataset de cada tópico pendente (gravando `external_url` e `updated = True`; tópicos sem projetos têm `external_url` limpo). Já a exclusão de projeto (`delete`), com `VISAO_USERNAME` configurado, chama `visao.delete_project` imediatamente, registrando erros em log.
-3. O SISTEMA NÃO DEVE expor rota web para testar a autenticação no Visão (a rota `test_visao` foi removida); o teste é feito pelo comando `populate_visao --auth`.
+### Requisito 15 — Integração "Visão" (removida)
+1. O SISTEMA NÃO DEVE consultar nem sincronizar dados com o Visão. Foram removidos: `visao.py`, o comando `populate_visao`, o cron `UpdateVisaoCronJob`, os ganchos de `Project.save()`/`delete()`, o mapa da home (`_mapa_interativo.html`), os settings `VISAO_*` e os campos `Topic.updated` e `Topic.external_url` com o método `topics_with_external_url` (migration `projects.0004_remove_topic_visao_fields`).
 
 ### Requisito 16 — Moderação transversal de conteúdo
 **User Story:** Como moderador/admin, quero aprovar, ocultar e destacar conteúdos, para garantir que o público veja apenas material revisado e priorizar itens em destaque.
@@ -220,7 +215,7 @@ Este documento descreve **o que o sistema faz hoje**, derivado diretamente do c�
 **User Story:** Como operador, quero rotinas automáticas de limpeza, para manter o banco saudável.
 
 #### Critérios de Aceitação (EARS)
-1. O SISTEMA DEVE registrar rotinas `django_cron` em `CRON_CLASSES`. Em todos os ambientes (`settings/base.py`): `projects.cron.UpdateVisaoCronJob` (a cada 5 min; `populate_visao --update`), `utilities.cron.CleanExpiredCaptchaCronJob` (a cada 24 h; `captcha_clean`; código `eucs_platform.clean_expired_captcha`) e `utilities.cron.ClearSessions` (a cada 24 h; `clearsessions`; código `django.clearsessions`). Somente em produção (`settings/production.py`) são acrescentados `contact.cron.SendNewsLetterCronJob` (a cada 24 h; `send_newsletter --mass`; código `eucs_platform.send_newsletter`) e `accounts.cron.SendNotConfirmedUsersCronJob` (a cada 24 h; envia ao e-mail `EMAIL_CIVIS` a contagem de usuários sem confirmação de cadastro; código `eucs_platform.send_not_confirmed_users`). O agendamento é definido por `RUN_EVERY_MINS` em cada classe (nenhuma configuração global); a execução depende de `python manage.py runcrons` ser invocado periodicamente por agendador externo (não verificado no repositório).
+1. O SISTEMA DEVE registrar rotinas `django_cron` em `CRON_CLASSES`. Em todos os ambientes (`settings/base.py`): `utilities.cron.CleanExpiredCaptchaCronJob` (a cada 24 h; `captcha_clean`; código `eucs_platform.clean_expired_captcha`) e `utilities.cron.ClearSessions` (a cada 24 h; `clearsessions`; código `django.clearsessions`). Somente em produção (`settings/production.py`) são acrescentados `contact.cron.SendNewsLetterCronJob` (a cada 24 h; `send_newsletter --mass`; código `eucs_platform.send_newsletter`) e `accounts.cron.SendNotConfirmedUsersCronJob` (a cada 24 h; envia ao e-mail `EMAIL_CONTACT` a contagem de usuários sem confirmação de cadastro; código `eucs_platform.send_not_confirmed_users`). Também só em produção, `accounts.cron.DeleteNotConfirmedUsersCronJob` (a cada 60 min; exclui as contas nunca confirmadas depois de `UNCONFIRMED_ACCOUNT_TTL_DAYS` dias, padrão 2; código `eucs_platform.delete_not_confirmed_users`). O agendamento é definido por `RUN_EVERY_MINS` em cada classe (nenhuma configuração global); a execução depende de `python manage.py runcrons` ser invocado periodicamente por agendador externo (não verificado no repositório).
 2. O SISTEMA DEVE manter `Keyword` normalizada em minúsculas e única (lowercase no `save`/`validate_unique`).
 
 ---
