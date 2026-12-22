@@ -1,100 +1,64 @@
-{% extends "base.html" %}
-{% load i18n %}
-{% load static %}
-{% load eucs_platform_tags %}
-{% load crispy_forms_tags %}
-{% load honeypot %}
+{% extends "base_novo.html" %}
+{% load i18n static eucs_platform_tags honeypot %}
 
-{% block title %}{{ block.super }} :: Contact{% endblock %}
-{% block splash %}
-<div class="jumbotron jumbotron-fluid jumbotron-default">
-	<div class="container">
-		<h1 class="display-4 pt-4 pb-4 text-white">{% trans "Contact" %}</h1>
-	</div>
-</div>
-{% endblock splash %}
-{% block navbar-left %}
-{% include "_navbar.html" with active_link="contact" %}
+{% block title %}{{ block.super }} :: {% trans "Contact" %}{% endblock %}
+
+{% block content %}
+<section class="hub-container hub-form-layout">
+    <h1>{% trans "Contact" %}</h1>
+    <p class="hub-form-intro">{% contact_email as email %}{% blocktrans %}You can reach out by this form, or through the email: <a href='mailto:{{ email }}'>{{ email }}</a>{% endblocktrans %}</p>
+    <form class="hub-form" method="post" autocomplete="off">
+        {% csrf_token %}
+        {% render_honeypot_field "contact" %}
+        {{ form.form_timestamp }}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-12 col-sm-6">
+                {% include "partials/hub_floating_field.html" with field=form.name only %}
+            </div>
+            <div class="col-12 col-sm-6">
+                {% include "partials/hub_floating_field.html" with field=form.surname only %}
+            </div>
+        </div>
+        {% include "partials/hub_floating_field.html" with field=form.from_email only %}
+        {% include "partials/hub_floating_field.html" with field=form.subject only %}
+        {% include "partials/hub_floating_field.html" with field=form.message only %}
+        <div class="form-check">
+            {{ form.newsletter }} {{ form.newsletter.label_tag }}
+            {% if form.newsletter.errors %}<div class="invalid-feedback d-block">{{ form.newsletter.errors }}</div>{% endif %}
+        </div>
+        <div class="hub-captcha">
+            {{ form.captcha.label_tag }}
+            {{ form.captcha }}
+            {% if form.captcha.errors %}<div class="invalid-feedback d-block" role="alert">{{ form.captcha.errors }}</div>{% endif %}
+        </div>
+        <div class="hub-form-actions">
+            <button class="btn btn-outline-primary" type="button" id="refresh-captcha" data-error="{% trans 'Please try again.' %}">{% trans "Refresh captcha" %}</button>
+            <button class="btn btn-primary" type="submit">{% trans "Send" %}</button>
+        </div>
+        <div id="captcha-refresh-status" class="form-text" role="status" aria-live="polite"></div>
+    </form>
+</section>
 {% endblock %}
 
-{% block page_title %}
-{% trans "Contact" %}
-{% endblock page_title %}
-
-{% block list_of_items %}
-<div class="container">
-	<div class="row">
-		<div class="col-12 col-sm-12">
-			<div class="mb-4">
-				<div class="p-3">
-					<h1 class="text-pink6">{% trans "Contact" %}</h1><br>
-					<p>{% contact_email as email %}{% blocktrans %}You can reach out by this form, or through the email: <a href='mailto:{{ email }}'>{{ email }}</a>{% endblocktrans %}</p><br>
-					<form method="post" autocomplete="off">
-						{% csrf_token %}
-            {% render_honeypot_field "contact" %}
-
-            {{ form.form_timestamp | as_crispy_field }}
-
-						<div class="row mb-3">
-							<div class="col-6">
-								{{ form.name | as_crispy_field}}
-							</div>
-							<div class="col-6">
-								{{ form.surname | as_crispy_field}}
-							</div>
-						</div>
-
-						<div class="row mb-3">
-							<div class="col-12 col-sm-12">
-								{{ form.from_email | as_crispy_field}}
-							</div>
-						</div>
-
-						<div class="row mb-3">
-							<div class="col-12 col-sm-12">
-								{{ form.subject | as_crispy_field}}
-							</div>
-						</div>
-
-						<div class="row mb-4">
-							<div class="col-12 col-sm-12">
-								{{ form.message | as_crispy_field}}
-							</div>
-						</div>
-
-            <div class="row mb-4">
-							<div class="col-12 col-sm-12">
-								{{ form.newsletter | as_crispy_field}}
-							</div>
-						</div>
-
-            <div class="row mb-3">
-							<div class="col-12 col-mt-4">
-								{{ form.captcha | as_crispy_field}}
-							</div>
-						</div>
-
-						<div>
-              <a class='btn btn-pink6 captcha' href="#">{% trans "Refresh captcha" %} <i class="fas fa-sync-alt"></i></a>
-							<button type="submit" class="btn btn-pink6">{% trans "Send" %}</button>
-						</div>
-					</form>
-				</div>
-			</div>
-		</div>
-	</div>
-</div><br><br><br>
-{% endblock list_of_items %}
-
 {% block scripts %}
-  {{ block.super }}
-  <script>
-    $('.captcha').click(function (event) {
-        event.preventDefault();
-        $.getJSON("{% url 'captcha-refresh'%}", function (result) {
-            $('.captcha').attr('src', result['image_url']);
-            $('#id_captcha_0').val(result['key'])
-        });
+<script>
+    $("#refresh-captcha").on("click", function () {
+        const button = $(this);
+        button.prop("disabled", true);
+        $("#captcha-refresh-status").text("");
+        $.getJSON("{% url 'captcha-refresh' %}")
+            .done(function (result) {
+                $(".hub-captcha img.captcha").attr("src", result.image_url);
+                $("#id_captcha_0").val(result.key);
+                $("#id_captcha_1").val("").trigger("focus");
+            })
+            .fail(function () {
+                $("#captcha-refresh-status").text(button.attr("data-error"));
+            })
+            .always(function () { button.prop("disabled", false); });
     });
-  </script>
+</script>
 {% endblock %}

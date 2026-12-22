@@ -21,6 +21,14 @@ class ContactForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The contact form is the first consumer of the new floating fields.
+        for name in ('name', 'surname', 'from_email', 'subject', 'message'):
+            self.fields[name].widget.attrs.update({
+                'class': 'form-control',
+                'placeholder': ' ',
+            })
+        self.fields['newsletter'].widget.attrs['class'] = 'form-check-input'
+        self.fields['captcha'].widget.widgets[1].attrs['class'] = 'form-control'
         if not self.data:
             self.fields['form_timestamp'].initial = str(int(time.time()))
 
