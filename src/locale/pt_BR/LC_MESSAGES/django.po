@@ -2804,20 +2804,17 @@ msgstr "Afastar"
 msgid "What do you want to submit?"
 msgstr "O que você deseja enviar?"
 
-msgid "Register a citizen science project"
-msgstr "Cadastre uma iniciativa ou projeto de ciência cidadã"
+msgid "Register a project"
+msgstr "Cadastre uma iniciativa ou projeto"
 
-msgid "Register a citizen science resource"
-msgstr "Cadastre um Documento"
+msgid "Register a resource"
+msgstr "Cadastre um documento"
 
-msgid "Register a course or educational material related to citizen science"
-msgstr "Cadastre um material didático"
+msgid "Register a course or educational material"
+msgstr "Cadastre um curso ou material didático"
 
-msgid "Register a citizen science event"
+msgid "Register an event"
 msgstr "Cadastre um evento"
-
-msgid "Register a citizen science platform"
-msgstr "Cadastre uma plataforma de ciência cidadã"
 
 msgid "Organisation or Network"
 msgstr "Organização ou Rede"
@@ -2982,6 +2979,9 @@ msgstr "Em breve"
 
 msgid "Go back"
 msgstr "Retornar"
+
+msgid "Cookie notice"
+msgstr "Aviso de cookies"
 
 msgid "This website uses cookies."
 msgstr "Este site utiliza cookies"

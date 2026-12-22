@@ -2,10 +2,33 @@
 <div id="CookielawBanner" role="region" aria-label="{% trans 'Cookie notice' %}">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span>{% trans 'This website uses cookies.' %} <a href="{% url 'privacy' %}" target="_blank" rel="noopener noreferrer">{% trans 'More info' %}</a>.</span>
-        <button type="button" class="btn btn-my-outline-darkBlue" onclick="Cookielaw.accept();">{% trans "That's fine" %}</button>
+        <button type="button" class="btn btn-my-outline-darkBlue" data-cookie-accept>{% trans "That's fine" %}</button>
     </div>
 </div>
 <style>
 #CookielawBanner { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999; background: #fff; color: #222; box-shadow: 0 -2px 12px rgba(0,0,0,.15); padding: 12px 0; }
 #CookielawBanner .container { gap: 12px; }
 </style>
+<script>
+(function () {
+    const banner = document.getElementById('CookielawBanner');
+    if (!banner) return;
+
+    const button = banner.querySelector('[data-cookie-accept]');
+    if (!button) return;
+
+    button.addEventListener('click', function () {
+        // Preserve the cookie name and lifetime recognized by django-cookie-law.
+        const maxAge = 10 * 365 * 24 * 60 * 60;
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+        try {
+            document.cookie = 'cookielaw_accepted=1; Path=/; Max-Age=' + maxAge + '; SameSite=Lax' + secure;
+        } catch (error) {
+            console.warn('Cookie notice preference could not be saved.', error);
+        } finally {
+            // Dismiss the notice even when the browser refuses cookie writes.
+            banner.remove();
+        }
+    });
+})();
+</script>
