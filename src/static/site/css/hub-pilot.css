@@ -1,0 +1,64 @@
+/* Pilot layout, isolated from base.html and its 65 legacy descendants.
+   Figma: Navbar 46:83, Rodapé 50:601, Contato 102:492, mobile 50:743. */
+.hub-pilot { color: var(--bs-body-color); background: var(--bs-body-bg); }
+.hub-container { max-width: var(--hub-content-max); width: calc(100% - 32px); margin-inline: auto; }
+.hub-header { background: var(--bs-body-bg); border-bottom: 1px solid var(--bs-border-color); }
+.hub-header .navbar { --bs-navbar-padding-y: 8px; --bs-navbar-color: var(--bs-secondary-color); --bs-navbar-hover-color: var(--bs-body-color); --bs-navbar-active-color: var(--bs-primary); }
+.hub-header .nav-link { line-height: 24px; padding: 8px; white-space: nowrap; }
+.hub-header .nav-link.active { font-weight: 600; }
+.hub-header .navbar-toggler { padding: 4px 12px; border-color: var(--bs-border-color); border-radius: var(--bs-border-radius); }
+.hub-header .navbar-brand img { display: block; max-width: 132px; height: auto; }
+[data-bs-theme="dark"] .hub-header .navbar-brand { background: white; border-radius: 4px; padding-inline: 4px; }
+.hub-header .navbar-collapse { min-width: 0; flex-wrap: wrap; }
+.hub-nav-actions .btn { white-space: nowrap; }
+.hub-skip { position: fixed; z-index: 1100; top: 4px; left: 4px; padding: 8px 12px; background: var(--bs-body-bg); }
+.hub-form-layout { padding-block: 72px; }
+.hub-form-layout h1 { font-size: 40px; line-height: 48px; font-weight: 700; margin-bottom: 24px; }
+.hub-form-layout .hub-form-intro { margin-bottom: 32px; }
+.hub-form { max-width: 636px; display: grid; gap: 32px; }
+.hub-field { min-width: 0; }
+.hub-field .form-control[aria-invalid="true"] { border-color: var(--bs-form-invalid-border-color); }
+.hub-field .form-control[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px rgba(var(--bs-danger-rgb), .2); }
+.hub-field .invalid-feedback { display: block; }
+.hub-form .form-floating label { color: var(--bs-secondary-color); }
+.hub-form .form-control::placeholder { color: transparent; }
+.hub-captcha { display: grid; gap: 8px; }
+.hub-captcha img { max-width: 100%; height: auto; }
+.hub-captcha input:not([type="hidden"]) { max-width: 280px; }
+.hub-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hub-footer { background: var(--hub-azul-500); color: var(--bs-white); padding-block: 72px; }
+.hub-footer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.hub-footer h2 { font-size: 16px; line-height: 24px; font-weight: 700; margin-bottom: 12px; }
+.hub-footer a { color: inherit; text-decoration: none; }
+.hub-footer li + li { margin-top: 12px; }
+.hub-footer a:hover, .hub-footer a:focus-visible { text-decoration: underline; }
+.hub-footer-license { border-top: 1px solid rgba(255, 255, 255, .65); padding-top: 32px; margin-top: 32px; text-align: center; font-weight: 700; }
+.hub-footer-license a { text-decoration: underline; }
+.hub-pilot #CookielawBanner { background: var(--bs-body-bg) !important; color: var(--bs-body-color) !important; }
+.hub-pilot #CookielawBanner .btn { color: var(--bs-primary); border: 1px solid var(--bs-primary); }
+.hub-pilot .menu-item h4 { font-size: 18px; line-height: 24px; }
+.hub-pilot .menu-item p { margin-bottom: 0; }
+@media (max-width: 1199.98px) {
+    .hub-header .nav-link { font-size: 14px; padding-inline: 4px; }
+}
+@media (max-width: 991.98px) {
+    .hub-header .navbar-collapse { padding-top: 16px; }
+    .hub-header .nav-link { font-size: 16px; padding-inline: 8px; }
+    .hub-nav-actions { padding-block: 12px; }
+    .hub-form-layout { padding-block: 40px; }
+    .hub-form-layout h1 { font-size: 32px; line-height: 40px; }
+    .hub-form { gap: 24px; }
+    .hub-footer { padding-block: 40px; }
+    .hub-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; }
+}
+@media (max-width: 575.98px) {
+    .hub-footer-grid { grid-template-columns: 1fr; }
+}
+
+/* The submission modal is shared with the legacy base; keep its icon hooks. */
+.hub-pilot #modalsubmit i.fas { font-family: "Material Symbols Rounded"; font-weight: 400; font-style: normal; font-feature-settings: "liga"; font-variation-settings: "FILL" 1; }
+.hub-pilot #modalsubmit .fa-binoculars::before { content: "travel_explore"; }
+.hub-pilot #modalsubmit .fa-tools::before { content: "construction"; }
+.hub-pilot #modalsubmit .fa-graduation-cap::before { content: "school"; }
+.hub-pilot #modalsubmit .fa-calendar-day::before { content: "event"; }
+.hub-pilot #modalsubmit .fa-university::before { content: "account_balance"; }

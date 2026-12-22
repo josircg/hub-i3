@@ -1,0 +1,12 @@
+<div class="hub-field">
+    <div class="form-floating">
+        {{ field }}
+        {{ field.label_tag }}
+    </div>
+    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+    {% if field.errors %}
+        <div class="invalid-feedback" id="{{ field.auto_id }}_error" role="alert">
+            {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+    {% endif %}
+</div>
