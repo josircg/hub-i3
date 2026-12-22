@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;500&family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap');
-
 :root {
     --df-red: #c8102e;
     --df-red-dark: #8c0b21;
@@ -38,18 +36,18 @@
 
 h1,
 h3 {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--bs-body-font-family);
     font-weight: 600 !important;
 }
 
 h4,
 h5 {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--bs-body-font-family);
     font-weight: 400 !important;
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--bs-body-font-family);
 }
 
 .dropdown-item.active,
@@ -347,7 +345,7 @@ a {
 }
 
 .headerText {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--bs-body-font-family);
     width: 625px;
     text-align: center;
     margin-left: auto;
@@ -878,7 +876,7 @@ footer #parcerias .parceiros-logos img {
 
 #blog-single .blog-text-content p span,
 #blog-single .blog-text-content p {
-    font-family: 'Poppins', sans-serif !important;
+    font-family: var(--bs-body-font-family) !important;
     font-style: normal !important;
     font-weight: 400 !important;
     font-size: 17px !important;

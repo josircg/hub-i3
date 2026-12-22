@@ -20,25 +20,14 @@
         {% block title %}{% translate 'Hub-i3 - Hub de Informação e Inovação Inclusivas' %}{% endblock title%}
     </title>
     {% block head %}
-    <link href='https://fonts.googleapis.com/css?family=Lato:400,700' rel='stylesheet' type='text/css'>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <link href="{% static 'site/css/eu-citizen_science.css' %}?v=8" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
-
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-        integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous">
-        </script>
-
+    {% include "partials/hub_dependencies.html" %}
+    <link href="{% static 'site/css/eu-citizen_science.css' %}?v=9" rel="stylesheet" />
     <script src="{% static 'site/js/lazysizes.min.js' %}" async></script>
     <script src="{% static 'site/js/eu-citizen_science.js' %}?v=7"></script>
     <link href="{% static 'site/css/style.css' %}?v=7" rel="stylesheet" />
+    <link href="{% static 'site/css/hub-theme.css' %}" rel="stylesheet" />
+    <link href="{% static 'site/css/hub-legacy.css' %}" rel="stylesheet" />
+    <script src="{% static 'site/js/hub-legacy.js' %}" defer></script>
     <!-- Matomo -->
     <script>
       var _paq = window._paq = window._paq || [];
@@ -110,7 +99,7 @@
                     </li>
                 </ul>
 
-                <ul class="navbar-nav ml-auto">
+                <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-haspopup="true"
                             aria-expanded="false" href="#">
@@ -149,7 +138,7 @@
                 <a class="btn btn-my-outline-darkGreen d-lg-inline-block my-1 my-md-0 ms-md-2"
                     href="{% url 'accounts:signup' %}">{% trans "Signup" %}</a>
                 {% else %}
-                <ul class="navbar-nav ml-auto">
+                <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" id="dropdownRegistered" role="button"
                             data-bs-toggle="dropdown" aria-expanded="false" href="#"><i class="fas fa-user-edit"></i>
@@ -194,9 +183,7 @@
                   {% for message in messages %}
                   <div class="container-fluid p-0">
                       <div class="alert {{ message.tags }} alert-dismissible" role="alert">
-                          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                              <span aria-hidden="true">&times;</span>
-                          </button>
+                          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
                           {{ message }}
                       </div>
                   </div>
@@ -212,13 +199,13 @@
     {% include "_footer.html" %}
     {% endblock footer %}
 
-    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.11.2/css/all.css">
+    <!-- Only brand glyphs remain in Font Awesome: Material Symbols has no social brand glyphs. -->
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.11.2/css/fontawesome.css">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.11.2/css/brands.css">
     <!--link href="/static/reviews/css/star-rating.css" type="text/css" media="all" rel="stylesheet"-->
     <link rel="stylesheet" href="{% static 'styles/cropper.min.css' %}">
-    <script type="text/javascript" src="{% static 'scripts/lazysizes.min.js' %}"></script>
     <script src="{% static 'scripts/cropper.min.js' %}"></script>
     <script src="{% static 'scripts/jquery-cropper.min.js' %}"></script>
-    <script src="{% static 'cookielaw/js/cookielaw.js' %}"></script>
     <script>
         $(".navbar-toggler-icon").click(function () {
             if ($(".ribbon-top-left").is(":visible")) {

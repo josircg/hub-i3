@@ -42,7 +42,7 @@
 
             {% if has_permission_to_edit and not preview %}
               <a href="{% url 'dossiers:dossier_edit' dossier.pk %}">
-                  <span class="posts-number-tag"><i class="bi bi-pen"></i> {% trans 'Edit' %}</span>
+                  <span class="posts-number-tag"><i class="material-symbols-rounded" aria-hidden="true">edit</i> {% trans 'Edit' %}</span>
               </a>
             {% endif %}
           </div>
@@ -141,7 +141,7 @@
                   <div class="dossier-banner-card card-yellow">
                     <h3 class="dossier-banner-card-title">
                       <span class="circle">
-                        <i class="bi bi-calendar-event-fill"></i>
+                        <i class="material-symbols-rounded" aria-hidden="true">event</i>
                       </span>
                       <a href="{% url 'events' %}?dossier={{ dossier.pk }}" class="dossier-banner-card-title">{% translate 'Events' %}</a>
                     </h3>
@@ -153,7 +153,7 @@
                   <div class="dossier-banner-card card-green">
                       <h3 class="dossier-banner-card-title">
                         <span class="circle">
-                          <i class="bi bi-binoculars-fill"></i>
+                          <i class="material-symbols-rounded" aria-hidden="true">travel_explore</i>
                         </span>
                         <a href="{% url 'projects' %}?dossier={{ dossier.pk }}" class="dossier-banner-card-title">
                         {% translate 'Projects' %}
@@ -162,7 +162,7 @@
 
                       <a href="{% url 'projects' %}?dossier={{ dossier.pk }}" class="d-flex justify-content-between align-items-center text-decoration-none text-dark py-2">
                         <span>{% translate 'Latin America and the Caribbean' %}</span>
-                        <i class="bi bi-chevron-right"></i>
+                        <i class="material-symbols-rounded" aria-hidden="true">chevron_right</i>
                       </a>
 
                   </div>
@@ -172,7 +172,7 @@
                   <div class="dossier-banner-card card-red">
                     <h3 class="dossier-banner-card-title">
                       <span class="circle">
-                        <i class="bi bi-tools"></i>
+                        <i class="material-symbols-rounded" aria-hidden="true">construction</i>
                       </span>
                       <a href="{% url 'resources' %}?dossier={{ dossier.pk }}" class="dossier-banner-card-title">
                       {% translate 'Resources' %}
@@ -186,7 +186,7 @@
                   <div class="dossier-banner-card card-blue">
                     <h3 class="dossier-banner-card-title">
                       <span class="circle">
-                        <i class="bi bi-mortarboard-fill"></i>
+                        <i class="material-symbols-rounded" aria-hidden="true">school</i>
                       </span>
                       <a href="{% url 'training_resources' %}?dossier={{ dossier.pk }}" class="dossier-banner-card-title">
                       {% translate 'Training Resources' %}
