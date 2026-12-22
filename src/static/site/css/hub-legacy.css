@@ -1,0 +1,74 @@
+/* Transitional bridge for legacy templates and dynamic JS icon toggles.
+   New templates use Material Symbols directly. Social brands remain separate. */
+i:is(.fa, .fas, .far) { font-family: "Material Symbols Rounded" !important; font-weight: 400 !important; font-style: normal; line-height: 1; font-feature-settings: "liga"; font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+i.far { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+i:is(.fa, .fas, .far)::before { font-family: inherit; display: inline-block; }
+i:is(.fa, .fas, .far).fa-times::before { content: "close"; }
+i:is(.fa, .fas, .far).fa-share-square::before { content: "share"; }
+i:is(.fa, .fas, .far).fa-plus::before { content: "add"; }
+i:is(.fa, .fas, .far).fa-edit::before { content: "edit"; }
+i:is(.fa, .fas, .far).fa-envelope::before { content: "mail"; }
+i:is(.fa, .fas, .far).fa-user-plus::before { content: "person_add"; }
+i:is(.fa, .fas, .far).fa-trash-alt::before { content: "delete"; }
+i:is(.fa, .fas, .far).fa-thumbs-up::before { content: "thumb_up"; }
+i:is(.fa, .fas, .far).fa-thumbs-down::before { content: "thumb_down"; }
+i:is(.fa, .fas, .far).fa-thumbs-o-down::before { content: "thumb_down"; }
+i:is(.fa, .fas, .far).fa-spinner::before { content: "progress_activity"; }
+i:is(.fa, .fas, .far).fa-external-link-square-alt::before { content: "open_in_new"; }
+i:is(.fa, .fas, .far).fa-bookmark::before { content: "bookmark"; }
+i:is(.fa, .fas, .far).fa-university::before { content: "account_balance"; }
+i:is(.fa, .fas, .far).fa-tools::before { content: "construction"; }
+i:is(.fa, .fas, .far).fa-search::before { content: "search"; }
+i:is(.fa, .fas, .far).fa-paper-plane::before { content: "send"; }
+i:is(.fa, .fas, .far).fa-graduation-cap::before { content: "school"; }
+i:is(.fa, .fas, .far).fa-eye::before { content: "visibility"; }
+i:is(.fa, .fas, .far).fa-binoculars::before { content: "travel_explore"; }
+i:is(.fa, .fas, .far).fa-arrow-alt-circle-up::before { content: "arrow_circle_up"; }
+i:is(.fa, .fas, .far).fa-heart::before { content: "favorite"; }
+i:is(.fa, .fas, .far).fa-user::before { content: "person"; }
+i:is(.fa, .fas, .far).fa-share-alt::before { content: "share"; }
+i:is(.fa, .fas, .far).fa-save::before { content: "save"; }
+i:is(.fa, .fas, .far).fa-plus-square::before { content: "add_box"; }
+i:is(.fa, .fas, .far).fa-eye-slash::before { content: "visibility_off"; }
+i:is(.fa, .fas, .far).fa-calendar-day::before { content: "event"; }
+i:is(.fa, .fas, .far).fa-users::before { content: "group"; }
+i:is(.fa, .fas, .far).fa-user-shield::before { content: "admin_panel_settings"; }
+i:is(.fa, .fas, .far).fa-user-edit::before { content: "manage_accounts"; }
+i:is(.fa, .fas, .far).fa-upload::before { content: "upload"; }
+i:is(.fa, .fas, .far).fa-sync-alt::before { content: "refresh"; }
+i:is(.fa, .fas, .far).fa-star::before { content: "star"; }
+i:is(.fa, .fas, .far).fa-pencil-alt::before { content: "edit"; }
+i:is(.fa, .fas, .far).fa-link::before { content: "link"; }
+i:is(.fa, .fas, .far).fa-key::before { content: "key"; }
+i:is(.fa, .fas, .far).fa-globe::before { content: "language"; }
+i:is(.fa, .fas, .far).fa-folder-open::before { content: "folder_open"; }
+i:is(.fa, .fas, .far).fa-filter::before { content: "filter_alt"; }
+i:is(.fa, .fas, .far).fa-chart-bar::before { content: "bar_chart"; }
+i:is(.fa, .fas, .far).fa-backspace::before { content: "backspace"; }
+i:is(.fa, .fas, .far).fa-arrow-left::before { content: "arrow_back"; }
+i:is(.fa, .fas, .far).fa-meh-blank::before { content: "sentiment_neutral"; }
+i:is(.fa, .fas, .far).fa-check::before { content: "check"; }
+i:is(.fa, .fas, .far).fa-exclamation-triangle::before { content: "warning"; }
+i:is(.fa, .fas, .far).fa-angle-right::before { content: "chevron_right"; }
+i:is(.fa, .fas, .far).fa-plus-circle::before { content: "add_circle"; }
+i:is(.fa, .fas, .far).fa-minus-circle::before { content: "remove_circle"; }
+i:is(.fa, .fas, .far).fa-angry::before { content: "sentiment_very_dissatisfied"; }
+i:is(.fa, .fas, .far).fa-frown::before { content: "sentiment_dissatisfied"; }
+i:is(.fa, .fas, .far).fa-meh::before { content: "sentiment_neutral"; }
+i:is(.fa, .fas, .far).fa-smile::before { content: "sentiment_satisfied"; }
+i:is(.fa, .fas, .far).fa-laugh::before { content: "sentiment_very_satisfied"; }
+
+/* Old Bootstrap utilities remain operable while templates are migrated.
+   Hub-legacy.js adds the corresponding v5 class without removing hooks. */
+.close[data-bs-dismiss] { color: currentColor; background: transparent; border: 0; font-size: 1.5rem; line-height: 1; }
+.alert-dismissible .close { position: absolute; right: 12px; top: 12px; }
+.input-group-prepend { display: flex; }
+.jumbotron { padding: 32px 0; }
+
+/* Scope these typography changes to the public portal, not Django admin/email. */
+body { font-family: var(--bs-body-font-family); }
+h1 { line-height: 1.2; }
+h2 { line-height: 1.25; }
+h3 { line-height: 1.142857; }
+h4, h5 { line-height: 1.2; }
+h6 { line-height: 1.25; }
